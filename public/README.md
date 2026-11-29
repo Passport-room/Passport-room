@@ -6,26 +6,28 @@ No installation or build step is required.
 
 Existing ad scripts and ad popups have been removed. All five placement containers remain in
 index.html, marked data-ad-placement and hidden. No ad units are activated.
-Google AdSense verification and ads.txt use publisher pub-6650727557878424.
+HilltopAds site verification uses the meta tag
+  de5b7f178218827c07969e65edbe4a845ae3b5d9
+in the head of every page. Google AdSense code and ads.txt have been removed entirely.
 
-After deployment, request verification in your AdSense account. Google decides approval.
-Deployment to your Vercel account and AdSense approval cannot be guaranteed by this archive.
+After deployment, request verification in your HilltopAds account. HilltopAds decides
+approval; deployment to your Vercel account cannot be guaranteed by this archive.
 
 Visitor profile update — 19 October 2026
 The existing Firebase project passport-48389 is used; no private key is included.
 Accepting cookies starts Firebase Anonymous Authentication. The top-bar profile
 shows the real Firebase UID and a random display name. The Firebase SDK stores
 and renews the browser session; local visitor counts/dates are not sent to a database.
-Rejecting cookies stops authentication and clears the visitor's local session/profile.
+The banner has one OK button: clicking it agrees to the terms and privacy policy and starts authentication.
 Firebase accounts already created remain in Firebase until the operator deletes them.
 Anonymous accounts can be reviewed in Firebase Console → Authentication → Users.
 Anonymous database writes are currently denied by the project's rules. This update
 therefore does not promise a remotely stored activity log or change database rules.
 The old unauthenticated remote tracker startup has been disabled.
 Do not make the database publicly writable. Reviews retain their existing rules.
-For visitors in the EEA/UK/Switzerland, configure a Google-certified consent
-management platform in AdSense Privacy & messaging. This custom banner alone does
-not establish compliance with Google's certified CMP requirements or guarantee approval.
+Advertising is now served by HilltopAds. The custom cookie notice is a plain
+"agree to our terms" notice, not a certified consent management platform; ad
+delivery terms are governed by HilltopAds.
 
 Admin panel update — 21 October 2026
 Added /admin (read-only; Firebase Email/Password sign-in + /admins/{uid} allowlist).

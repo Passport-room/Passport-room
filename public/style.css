@@ -4434,35 +4434,6 @@ select:focus {
 }
 
 
-/* =========================================================
-   Passport Room — Google AdSense placements
-   ========================================================= */
-.pr-ad {
-  width: 100%;
-  max-width: 728px;
-  margin-left: auto;
-  margin-right: auto;
-  text-align: center;
-  overflow: hidden;
-}
-
-.pr-ad-slot {
-  min-height: 50px;
-}
-
-/* Keep the photo uploader in view when AdSense has no fill (such as preview). */
-.pr-ad-slot .adsbygoogle[data-ad-status="unfilled"] {
-  display: none !important;
-}
-
-.pr-ad:has(.adsbygoogle[data-ad-status="unfilled"]) .pr-ad-slot {
-  min-height: 0;
-}
-
-.pr-ad:has(.adsbygoogle[data-ad-status="unfilled"]) {
-  display: none;
-}
-
 .cubit-ad-label {
   color: var(--muted);
   font-size: 9px;
@@ -4524,6 +4495,38 @@ select:focus {
 .pr-ad-proc {
   margin-top: 26px;
   margin-bottom: 26px;
+}
+
+/* HilltopAds zone wrapper. Width-capped so a wide desktop banner is cropped
+   to the column instead of pushing the page sideways on phones. */
+.pr-ad {
+  width: 100%;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  overflow: hidden;
+  text-align: center;
+}
+
+.pr-ad iframe,
+.pr-ad img,
+.pr-ad ins,
+.pr-ad > div:not(.pr-ad-label) {
+  max-width: 100%;
+  border: 0;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.pr-ad-label {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.55;
+  color: inherit;
 }
 
 /* Banner inside the download / print popups. */
