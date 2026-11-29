@@ -51,7 +51,7 @@
       href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=20261129" />
+    <link rel="stylesheet" href="style.css?v=20261130" />
     <link rel="stylesheet" href="liquid-glass.css?v=20261126" />
     <script type="application/ld+json">
       {
@@ -470,22 +470,12 @@
         </div>
         <div id="procTitle" class="procTitle">Warming up the AI…</div>
         <div id="procSub" class="procSub">Preparing your photo studio.</div>
-        <!-- HilltopAds: banner under the AI background-removal loader -->
+        <!-- HilltopAds: video zone, played only while the AI is working -->
         <div class="pr-ad pr-ad-proc" aria-label="Advertisement">
           <div class="pr-ad-label">Advertisement</div>
-          <script>
-          (function(kzn){
-          var d = document,
-              s = d.createElement('script'),
-              l = d.currentScript || d.scripts[d.scripts.length - 1];
-          s.settings = kzn || {};
-          s.src = "\/\/juvenilechoice.com\/bqXPV.s\/dbG\/lg0tYzW\/cb\/Zeemm9guWZ\/Ukl\/k_PSThc\/2aNbzFMK2\/NZDdkStINfz\/Y\/3\/MSzHYE1\/MYwU";
-          s.async = true;
-          s.referrerPolicy = 'no-referrer-when-downgrade';
-          l.parentNode.insertBefore(s, l);
-          })({})
-          </script>
+          <div class="pr-vast" data-pr-vast="https://second-director.com/dYmFF.zYd_G/NQvoZvGRUm/WeYmh9wukZOUklYkkPuTncA2/NnzQQJ1rOMDxEktfN/zEYg3YNIDVUR4/N/Qh"></div>
         </div>
+
 
         </section>
 
@@ -1049,21 +1039,26 @@
           <p id="downloadDescription" class="pr-download-description">To save your picture, click Download Your Picture. Thank you!</p>
           <button id="prDownloadConfirm" type="button" class="btn primary pr-download-confirm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5"/></svg><span>Download Your Picture</span></button>
           <p id="prDownloadStatus" class="pr-download-status" role="status" aria-live="polite"></p>
-          <!-- HilltopAds: banner inside the download popup -->
-          <div class="pr-ad pr-ad-modal" aria-label="Advertisement">
+          <!-- HilltopAds: single-photo download box zone (injected when the box opens) -->
+          <div class="pr-ad pr-ad-modal" data-pr-zone="photodl" aria-label="Advertisement">
             <div class="pr-ad-label">Advertisement</div>
-            <script>
-            (function(kzn){
-            var d = document,
-                s = d.createElement('script'),
-                l = d.currentScript || d.scripts[d.scripts.length - 1];
-            s.settings = kzn || {};
-            s.src = "\/\/juvenilechoice.com\/bqXPV.s\/dbG\/lg0tYzW\/cb\/Zeemm9guWZ\/Ukl\/k_PSThc\/2aNbzFMK2\/NZDdkStINfz\/Y\/3\/MSzHYE1\/MYwU";
-            s.async = true;
-            s.referrerPolicy = 'no-referrer-when-downgrade';
-            l.parentNode.insertBefore(s, l);
-            })({})
-            </script>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Print-sheet download box -->
+      <div id="sheetDownloadModal" class="modalOverlay hidden" role="dialog" aria-modal="true" aria-labelledby="sheetDownloadTitle" aria-describedby="sheetDownloadDescription">
+        <div class="modalBox pr-download-box">
+          <button id="sheetDownloadClose" type="button" class="pr-download-close" aria-label="Close download dialog" title="Close">×</button>
+          <div class="pr-download-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M12 12v5m-2-2 2 2 2-2"/></svg></div>
+          <h2 id="sheetDownloadTitle" class="modalTitle">Download Your Print Sheet</h2>
+          <p id="sheetDownloadDescription" class="pr-download-description">Your 300 DPI print sheet is ready. Tap the button to save the image file.</p>
+          <button id="sheetDownloadConfirm" type="button" class="btn primary pr-download-confirm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5"/></svg><span>Download Print Sheet</span></button>
+          <p id="sheetDownloadStatus" class="pr-download-status" role="status" aria-live="polite"></p>
+          <!-- HilltopAds: print-sheet download box zone (injected when the box opens) -->
+          <div class="pr-ad pr-ad-modal" data-pr-zone="sheetdl" aria-label="Advertisement">
+            <div class="pr-ad-label">Advertisement</div>
           </div>
         </div>
       </div>
@@ -1084,22 +1079,7 @@
 
 <p class="modalSub muted small">Your print sheet is being prepared for the print dialog.</p>
 
-          <!-- HilltopAds: banner inside the Ready to print popup -->
-          <div class="pr-ad pr-ad-modal" aria-label="Advertisement">
-            <div class="pr-ad-label">Advertisement</div>
-            <script>
-            (function(kzn){
-            var d = document,
-                s = d.createElement('script'),
-                l = d.currentScript || d.scripts[d.scripts.length - 1];
-            s.settings = kzn || {};
-            s.src = "\/\/juvenilechoice.com\/bqXPV.s\/dbG\/lg0tYzW\/cb\/Zeemm9guWZ\/Ukl\/k_PSThc\/2aNbzFMK2\/NZDdkStINfz\/Y\/3\/MSzHYE1\/MYwU";
-            s.async = true;
-            s.referrerPolicy = 'no-referrer-when-downgrade';
-            l.parentNode.insertBefore(s, l);
-            })({})
-            </script>
-          </div>
+
           <div class="modalBtns">
             <button id="printAdModalHome" class="btn primary">Home</button>
           </div>
@@ -2395,9 +2375,10 @@
 
     <script>try{localStorage.setItem("cubit_save_photos_enabled","false");localStorage.setItem("cubit_save_notice_prompted","true");localStorage.removeItem("cubit_history_v1");Object.keys(localStorage).forEach(function(k){if(k.indexOf("cubit_history")===0)localStorage.removeItem(k)})}catch(e){}</script>
     <script src="download-flow.js?v=20261014"></script>
-    <script src="print-popup.js?v=20261129" defer></script>
+    <script src="ad-slots.js?v=20261130" defer></script>
+    <script src="print-popup.js?v=20261130" defer></script>
     <script>window.__prRevName=function(r){var n=String((r&&r.name)||"").trim();if(!n||/^(guest|t|test|test user)$/i.test(n)||/^Passpo/i.test(n))return r&&r.customerId&&/^CUS-\d+$/.test(r.customerId)?"Customer "+r.customerId.slice(4):"Verified customer";return n;};</script>
-    <script type="module" src="assets/app.min.js?v=20261116"></script>
+    <script type="module" src="assets/app.min.js?v=20261130"></script>
     <script src="countries.js?v=20261108" defer></script>
     <script src="country-picker.js?v=20261108" defer></script>
   

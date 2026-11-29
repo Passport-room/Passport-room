@@ -5345,3 +5345,77 @@ body.is-pro .pr-hta { display:none !important; }
     text-align: center;
   }
 }
+
+/* Print-sheet download box: same dialogs, own stack level above the editor. */
+#sheetDownloadModal.modalOverlay {
+  z-index: 2000;
+}
+
+#sheetDownloadModal {
+  background: var(--download-overlay);
+  padding: 16px;
+}
+
+/* HilltopAds VAST zone on the loading screen. */
+.pr-vast {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.pr-vast:empty {
+  display: none;
+}
+
+.pr-vast-player {
+  position: absolute;
+  inset: 0;
+}
+
+.pr-vast video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  cursor: pointer;
+}
+
+.pr-vast-sound {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: oklch(0.12 0.02 300 / 0.72);
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.pr-vast-play {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  border: 0;
+  background: oklch(0.1 0.02 300 / 0.45);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pr-vast-play[hidden] {
+  display: none;
+}

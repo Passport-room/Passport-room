@@ -1,81 +1,248 @@
-/* Instant print/download popups + cleanup of ad slots that returned nothing.
-   The app prepares the 300 DPI sheet (canvas render + PNG encode) before it
-   opens its popup, which is why the box felt slow on phones. Here the popup is
-   revealed on the click itself; the app still does the real work afterwards. */
-(function () {
-  var printModal = document.getElementById('printAdModal');
-  var downloadModal = document.getElementById('downloadModal');
+/* Instant print-sheet download and direct print.
 
-  function reveal(modal) {
-    if (!modal) return;
-    modal.classList.remove('hidden');
-    modal.removeAttribute('aria-hidden');
-    document.body.style.overflow = 'hidden';
-    setTimeout(check, 1200);
+   The app builds the 300 DPI sheet canvas and PNG-encodes it inside the click
+   handler. That is several seconds of work on a phone, so "Download Print
+   Sheet" felt dead and "Directly Print" opened its window long after the tap.
+
+   Here the sheet is rendered and encoded in the background while the print
+   editor is open. A tap then only hands over a finished PNG: the download box
+   opens and its button is ready immediately, and the print window opens on the
+   tap itself. */
+(function () {
+  'use strict';
+
+  function kit() {
+    return window.__prSheetKit || null;
   }
 
-  function hide(modal) {
-    if (!modal) return;
-    modal.classList.add('hidden');
+  /* ---------- sheet cache ---------- */
+  var ids = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var nextId = 1;
+
+  function idOf(object) {
+    if (!ids || !object) return '0';
+    var id = ids.get(object);
+    if (!id) { id = nextId++; ids.set(object, id); }
+    return String(id);
+  }
+
+  function signature() {
+    var k = kit();
+    if (!k || !k.state) return '';
+    try {
+      var st = k.state();
+      var p = st.p;
+      var z = st.z;
+      if (!p || !z || !p.spec || !p.layout || !p.slots) return '';
+      var slots = [];
+      for (var i = 0; i < p.slots.length; i++) {
+        var s = p.slots[i];
+        slots.push(s ? s.zoom + ',' + s.offsetX + ',' + s.offsetY : '-');
+      }
+      return [
+        z.width, z.height, p.bgColor, idOf(p.cutout),
+        p.spec.id || p.spec.label || '',
+        JSON.stringify(p.layout.rects),
+        slots.join(';')
+      ].join('|');
+    } catch (e) {
+      return '';
+    }
+  }
+
+  var blob = null;
+  var blobSig = '';
+  var job = null;
+  var jobSig = '';
+
+  function ensure(sig) {
+    if (blob && blobSig === sig) return Promise.resolve(blob);
+    if (job && jobSig === sig) return job;
+    var k = kit();
+    if (!k || !sig) return Promise.reject(new Error('The sheet is not ready yet.'));
+    var encoded;
+    try {
+      encoded = k.encode(k.render());
+    } catch (e) {
+      return Promise.reject(e);
+    }
+    var chain = encoded.then(function (out) {
+      if (job === chain) job = null;
+      blob = out;
+      blobSig = sig;
+      return out;
+    }, function (err) {
+      if (job === chain) job = null;
+      throw err;
+    });
+    jobSig = sig;
+    job = chain;
+    return chain;
+  }
+
+  /* Warm the cache whenever the sheet changes, while the editor is open. */
+  var warm = 0;
+
+  function schedule() {
+    var sig = signature();
+    if (!sig) return;
+    clearTimeout(warm);
+    warm = setTimeout(function () {
+      var now = signature();
+      if (!now || now === blobSig) return;
+      var idle = window.requestIdleCallback || function (fn) { return setTimeout(fn, 40); };
+      idle(function () {
+        var again = signature();
+        if (!again || again === blobSig) return;
+        ensure(again).catch(function () { /* the tap path reports failures */ });
+      });
+    }, 300);
+  }
+
+  var grid = document.getElementById('a4SlotsGrid');
+  if (grid && window.MutationObserver) {
+    new MutationObserver(schedule).observe(grid, { childList: true, subtree: true });
+  }
+  window.addEventListener('pageshow', schedule);
+
+  /* ---------- download box ---------- */
+  var sheetModal = document.getElementById('sheetDownloadModal');
+  var sheetConfirm = document.getElementById('sheetDownloadConfirm');
+  var sheetStatus = document.getElementById('sheetDownloadStatus');
+  var sheetClose = document.getElementById('sheetDownloadClose');
+  var sheetBlob = null;
+  var sheetName = '';
+  var sheetBusy = false;
+
+  function setSheetBusy(busy) {
+    sheetBusy = busy;
+    if (!sheetConfirm) return;
+    sheetConfirm.disabled = busy;
+    var label = sheetConfirm.querySelector('span');
+    if (label) label.textContent = busy ? 'Preparing your sheet…' : 'Download Print Sheet';
+  }
+
+  function openSheet() {
+    if (!sheetModal) return;
+    sheetModal.classList.remove('hidden');
+    sheetModal.removeAttribute('aria-hidden');
+    document.body.style.overflow = 'hidden';
+    if (window.__prAdSlot) {
+      var slot = sheetModal.querySelector('[data-pr-zone]');
+      if (slot) window.__prAdSlot(slot);
+    }
+    if (sheetClose) sheetClose.focus();
+  }
+
+  function closeSheet() {
+    if (!sheetModal) return;
+    sheetModal.classList.add('hidden');
+    sheetBlob = null;
     document.body.style.overflow = '';
   }
 
-  /* Close controls for the print popup, so it is always dismissable even if
-     the app never gets as far as registering its own handlers. */
-  if (printModal) {
-    var printHome = document.getElementById('printAdModalHome');
-    var printClose = document.getElementById('printAdModalClose');
-    if (printHome) {
-      printHome.addEventListener('click', function () {
-        hide(printModal);
-        window.location.href = '/';
-      });
+  function save(file, name) {
+    var url = URL.createObjectURL(file);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    try { window.dispatchEvent(new CustomEvent('pr:downloaded', { detail: { filename: name } })); } catch (e) {}
+    var k = kit();
+    if (k && k.download) { try { k.download(); } catch (e) {} }
+  }
+
+  function startSheetDownload() {
+    openSheet();
+    setSheetBusy(true);
+    if (sheetStatus) sheetStatus.textContent = '';
+    ensure(signature()).then(function (file) {
+      var st = kit().state();
+      sheetBlob = file;
+      sheetName = 'passport-sheet-' + st.z.width + 'x' + st.z.height + 'mm.png';
+      setSheetBusy(false);
+      if (sheetConfirm) sheetConfirm.focus();
+    }, function () {
+      sheetBlob = null;
+      setSheetBusy(false);
+      if (sheetStatus) sheetStatus.textContent = 'Your sheet could not be prepared. Please try again.';
+    });
+  }
+
+  if (sheetConfirm) {
+    sheetConfirm.addEventListener('click', function () {
+      if (!sheetBlob || sheetBusy) return;
+      save(sheetBlob, sheetName);
+      closeSheet();
+      var k = kit();
+      if (k && k.closeEditor) { try { k.closeEditor(); } catch (e) {} }
+    });
+  }
+  if (sheetClose) sheetClose.addEventListener('click', closeSheet);
+  if (sheetModal) {
+    sheetModal.addEventListener('click', function (event) {
+      if (event.target === sheetModal) closeSheet();
+    });
+    sheetModal.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') { event.preventDefault(); closeSheet(); }
+    });
+  }
+
+  /* ---------- direct print (no ad) ---------- */
+  var PREPARING =
+    '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>Preparing your print sheet…</title><style>' +
+    'html,body{margin:0;height:100%;display:flex;align-items:center;justify-content:center;' +
+    'background:#fff;color:#333;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
+    '</style></head><body><p>Preparing your print sheet…</p></body></html>';
+
+  function startPrint() {
+    /* Open the window inside the tap so it is never treated as a popup. */
+    var win = null;
+    try { win = window.open('', '_blank'); } catch (e) { win = null; }
+    if (win && win.document) {
+      try {
+        win.document.open();
+        win.document.write(PREPARING);
+        win.document.close();
+      } catch (e) { win = null; }
     }
-    if (printClose) {
-      printClose.addEventListener('click', function () { hide(printModal); });
-    }
-    printModal.addEventListener('click', function (event) {
-      if (event.target === printModal) hide(printModal);
+
+    ensure(signature()).then(function (file) {
+      var k = kit();
+      var url = URL.createObjectURL(file);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 120000);
+      if (win && !win.closed && k.printDoc) {
+        try {
+          win.document.open();
+          win.document.write(k.printDoc(url));
+          win.document.close();
+          return;
+        } catch (e) { /* fall back to the hidden iframe */ }
+      }
+      if (k.printIframe) k.printIframe(url);
+    }, function () {
+      if (win && !win.closed) { try { win.close(); } catch (e) {} }
     });
   }
 
   document.addEventListener('click', function (event) {
     var target = event.target;
     if (!target || !target.closest) return;
-    var button = target.closest('#confirmPrintPdf, #confirmDownloadSheet');
-    if (!button || button.disabled) return;
-    reveal(button.id === 'confirmPrintPdf' ? printModal : downloadModal);
+    var download = target.closest('#confirmDownloadSheet');
+    var print = download ? null : target.closest('#confirmPrintPdf');
+    if (!download && !print) return;
+    var k = kit();
+    if (!k || !k.render || !k.encode) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    if (download) startSheetDownload();
+    else startPrint();
   }, true);
-
-  /* An ad zone that renders no creative leaves a large blank block that sits
-     over the page and swallows taps. A slot that is on screen and still holds
-     nothing visible is collapsed; slots inside closed views or dialogs are
-     left alone and checked again once they become visible. */
-  var slots = Array.prototype.slice.call(document.querySelectorAll('.pr-ad'));
-  if (!slots.length) return;
-
-  function filled(slot) {
-    var media = slot.querySelectorAll('iframe, img, ins, video, canvas, embed, object');
-    for (var i = 0; i < media.length; i++) {
-      var box = media[i].getBoundingClientRect();
-      if (box.width > 20 && box.height > 20) return true;
-    }
-    return false;
-  }
-
-  function check() {
-    for (var i = 0; i < slots.length; i++) {
-      var slot = slots[i];
-      if (slot.classList.contains('pr-ad-empty')) continue;
-      if (!slot.getClientRects().length) continue;
-      if (!filled(slot)) slot.classList.add('pr-ad-empty');
-    }
-  }
-
-  setTimeout(check, 2500);
-  var ticks = 0;
-  var timer = setInterval(function () {
-    check();
-    if (++ticks >= 60) clearInterval(timer);
-  }, 2000);
 })();
