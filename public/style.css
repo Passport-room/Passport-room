@@ -4518,6 +4518,25 @@ select:focus {
   margin-right: auto;
 }
 
+/* Nothing was returned for this slot: drop it so no dead, click-blocking
+   blank area is left under the label. */
+.pr-ad-empty {
+  display: none !important;
+}
+
+/* Banners inside the download / print popups must stay inside the dialog. */
+.modalBox .pr-ad,
+.pr-download-box .pr-ad {
+  margin: 16px 0;
+}
+
+.modalBox .pr-ad iframe,
+.modalBox .pr-ad img,
+.pr-download-box .pr-ad iframe,
+.pr-download-box .pr-ad img {
+  max-height: 260px;
+}
+
 .pr-ad-label {
   margin: 0 0 6px;
   font-family: var(--font-display);
