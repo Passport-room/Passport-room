@@ -1,40 +1,90 @@
-/* HilltopAds.
+/* Passport Room ad placements.
 
-   Two display zones live inside popups. A zone script that runs while its
-   dialog is still hidden builds nothing and never retries, so each zone is
-   injected the first time its dialog actually opens.
+   Download ads run in a small sandboxed frame so vendor code cannot cover the
+   download controls, open popups, or navigate the Passport Room page. Only the
+   first download dialog opened in a tab gets the ad.
 
-   The loading screen uses the video (VAST) zone: it is fetched and played only
-   while #processingView is on screen, and torn down as soon as it leaves. */
+   The loading screen uses its VAST player first. The same contained ad frame
+   is used there only when the VAST request or its media fails. */
 (function () {
   'use strict';
 
-  /* Display zones, exactly as supplied by HilltopAds. */
-  var ZONES = {
-    sheetdl:
-      '\/\/juvenilechoice.com\/bRXBVds.dUG\/lV0\/Y\/WBcE\/Uevm\/9\/u\/ZsUUlPkYP_T-cW2iNSzHQA1bMUDEkptKNlzpYg3KNPD\/UexeMgws',
-    photodl:
-      '\/\/juvenilechoice.com\/bsXXV.sfdKG\/lO0\/YjWLcE\/we_m\/9Lu-Z\/U_lVkEP\/T\/c\/2TNtzQQ\/1XMMjzUwtjNgzaYi3sNIDxU\/y\/O\/QK'
-  };
+  var adSrc = 'https://juvenilechoice.com/bEXeV.sAdxGelh0XYLWLcW/LefmX9_uMZUU/l/kPPJTlco2qNpz/Q/1INOjjUItdNTzaYO3oN/DeU/2PODQa';
+  var adSeenKey = 'pr-download-video-seen-v1';
+  var adShownInMemory = false;
+
+  function hasSeenDownloadAd() {
+    if (adShownInMemory) return true;
+    try {
+      adShownInMemory = window.sessionStorage.getItem(adSeenKey) === '1';
+    } catch (e) { /* session storage may be unavailable */ }
+    return adShownInMemory;
+  }
+
+  function markDownloadAdSeen() {
+    adShownInMemory = true;
+    try { window.sessionStorage.setItem(adSeenKey, '1'); } catch (e) { /* best effort */ }
+  }
+
+  function adDocument() {
+    return '<!doctype html><html><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<style>html,body{width:100%;height:100%;margin:0;overflow:hidden}</style>' +
+      '</head><body><script>(function(){var d=document,s=d.createElement("script"),' +
+      'l=d.currentScript||d.scripts[d.scripts.length-1];s.settings={};s.src="' + adSrc + '";' +
+      's.async=true;s.referrerPolicy="no-referrer-when-downgrade";' +
+      'l.parentNode.insertBefore(s,l);})();<\/script></body></html>';
+  }
+
+  function createAdFrame(className) {
+    var frame = document.createElement('iframe');
+    frame.className = className;
+    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.setAttribute('title', 'Advertisement video');
+    frame.setAttribute('loading', 'lazy');
+    frame.referrerPolicy = 'no-referrer-when-downgrade';
+    frame.srcdoc = adDocument();
+    return frame;
+  }
 
   function loadZone(slot) {
     if (!slot || slot.getAttribute('data-pr-zone-loaded')) return;
-    var src = ZONES[slot.getAttribute('data-pr-zone')];
-    if (!src) return;
+    var zone = slot.getAttribute('data-pr-zone');
+    if (zone !== 'sheetdl' && zone !== 'photodl') return;
     slot.setAttribute('data-pr-zone-loaded', '1');
-    var s = document.createElement('script');
-    s.settings = {};
-    s.src = src;
-    s.async = true;
-    s.referrerPolicy = 'no-referrer-when-downgrade';
-    /* Appending (not inserting before) keeps the vendor snippet's
-       document.currentScript lookup pointing at this slot. */
-    slot.appendChild(s);
+
+    if (hasSeenDownloadAd()) {
+      slot.classList.add('pr-ad-empty');
+      return;
+    }
+    markDownloadAdSeen();
+    slot.classList.remove('pr-ad-empty');
+
+    var wrap = document.createElement('div');
+    wrap.className = 'pr-contained-ad';
+    var frame = createAdFrame('pr-contained-ad-frame');
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'pr-contained-ad-close';
+    close.setAttribute('aria-label', 'Close advertisement');
+    close.textContent = 'CLOSE';
+    close.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      frame.srcdoc = '';
+      frame.remove();
+      wrap.remove();
+      slot.setAttribute('data-pr-zone-dismissed', '1');
+      slot.classList.add('pr-ad-empty');
+    });
+    wrap.appendChild(frame);
+    wrap.appendChild(close);
+    slot.appendChild(wrap);
   }
 
   window.__prAdSlot = loadZone;
 
-  /* Inject as soon as a dialog becomes visible, whichever code opened it. */
+  /* Inject once when either download dialog is opened. */
   ['downloadModal', 'sheetDownloadModal'].forEach(function (id) {
     var modal = document.getElementById(id);
     if (!modal) return;
@@ -53,7 +103,11 @@
      Video (VAST 3.0) zone for the loading screen
      ------------------------------------------------------------------ */
   var host = document.querySelector('[data-pr-vast]');
+  var view = document.getElementById('processingView');
   var player = null;
+  var fallbackFrame = null;
+  var fallbackTimer = 0;
+  var requestController = null;
 
   function txt(node) {
     return node ? String(node.textContent || '').trim() : '';
@@ -99,8 +153,12 @@
     return ads;
   }
 
-  function teardown() {
-    if (!host) return;
+  function clearFallbackTimer() {
+    if (fallbackTimer) clearTimeout(fallbackTimer);
+    fallbackTimer = 0;
+  }
+
+  function removePlayer() {
     if (player && player.video) {
       try {
         player.video.pause();
@@ -110,7 +168,35 @@
     }
     if (player && player.wrap && player.wrap.parentNode) player.wrap.parentNode.removeChild(player.wrap);
     player = null;
-    host.removeAttribute('data-pr-vast-state');
+  }
+
+  function teardown() {
+    clearFallbackTimer();
+    if (requestController) {
+      try { requestController.abort(); } catch (e) { /* ignore */ }
+      requestController = null;
+    }
+    removePlayer();
+    if (fallbackFrame && fallbackFrame.parentNode) fallbackFrame.parentNode.removeChild(fallbackFrame);
+    fallbackFrame = null;
+    if (host) host.removeAttribute('data-pr-vast-state');
+  }
+
+  function showFallback() {
+    if (!host) return;
+    if (view && view.classList.contains('hidden')) { teardown(); return; }
+    clearFallbackTimer();
+    if (requestController) {
+      try { requestController.abort(); } catch (e) { /* ignore */ }
+      requestController = null;
+    }
+    removePlayer();
+    if (fallbackFrame) return;
+    host.setAttribute('data-pr-vast-state', 'fallback');
+    var slot = host.closest('.pr-ad');
+    if (slot) slot.classList.remove('pr-ad-empty');
+    fallbackFrame = createAdFrame('pr-vast-fallback-frame');
+    host.appendChild(fallbackFrame);
   }
 
   function build(ads) {
@@ -154,7 +240,7 @@
       if (p && p.catch) p.catch(function () { playBtn.hidden = false; });
     });
 
-    /* The creative itself is the click target for the advertiser page. */
+    /* Ad clicks stay separate from the page's download controls. */
     video.addEventListener('click', function () {
       if (ads[current] && ads[current].click) {
         window.open(ads[current].click, '_blank', 'noopener');
@@ -176,9 +262,7 @@
       track(ad.impression);
       track(ad.start);
       var p = video.play();
-      if (p && p.catch) {
-        p.catch(function () { playBtn.hidden = false; });
-      }
+      if (p && p.catch) p.catch(function () { playBtn.hidden = false; });
     }
 
     video.addEventListener('ended', function () {
@@ -189,7 +273,7 @@
 
     video.addEventListener('error', function () {
       failed.push(current);
-      if (failed.length >= ads.length) { teardown(); return; }
+      if (failed.length >= ads.length) { showFallback(); return; }
       current = (current + 1) % ads.length;
       load();
     });
@@ -198,30 +282,36 @@
   }
 
   function startVideo() {
-    if (!host || player) return;
-    if (host.getAttribute('data-pr-vast-state')) return;
+    if (!host || host.getAttribute('data-pr-vast-state')) return;
     var url = host.getAttribute('data-pr-vast');
     if (!url) return;
     host.setAttribute('data-pr-vast-state', 'loading');
-    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    fetch(url, { credentials: 'omit', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+    requestController = typeof AbortController === 'function' ? new AbortController() : null;
+    var options = { credentials: 'omit', cache: 'no-store' };
+    if (requestController) options.signal = requestController.signal;
+    fallbackTimer = setTimeout(function () {
+      if (host && host.getAttribute('data-pr-vast-state') === 'loading') showFallback();
+    }, 3500);
+
+    fetch(url, options)
       .then(function (res) {
         if (!res.ok) throw new Error('VAST ' + res.status);
         return res.text();
       })
       .then(function (xml) {
-        /* The loader may have finished while the tag was in flight. The empty
-           wrapper is display:none, so visibility is read from the view. */
-        if (!host.isConnected || !view || view.classList.contains('hidden')) { teardown(); return; }
+        if (!host || host.getAttribute('data-pr-vast-state') !== 'loading') return;
+        if (!host.isConnected || (view && view.classList.contains('hidden'))) { teardown(); return; }
         var ads = parseVast(xml);
-        if (!ads.length) { teardown(); return; }
+        if (!ads.length) { showFallback(); return; }
+        clearFallbackTimer();
+        requestController = null;
         host.setAttribute('data-pr-vast-state', 'playing');
         build(ads);
       })
-      .catch(function () { teardown(); });
+      .catch(function () {
+        if (host && host.getAttribute('data-pr-vast-state') === 'loading') showFallback();
+      });
   }
-
-  var view = document.getElementById('processingView');
 
   if (host) {
     function syncVideo() {
@@ -235,21 +325,13 @@
     syncVideo();
   }
 
-  /* ------------------------------------------------------------------
-     Empty slot clean-up
-     An unfilled zone would otherwise leave a tall blank block that looks
-     broken and swallows taps. Slots are collapsed only after they have been
-     on screen for a while with nothing in them, and un-collapsed again the
-     moment a creative appears (networks can fill late).
-     ------------------------------------------------------------------ */
+  /* Collapse any other ad zone that did not receive a creative. */
   var slots = Array.prototype.slice.call(document.querySelectorAll('.pr-ad'));
 
   function filled(slot) {
     var media = slot.querySelectorAll('iframe, img, ins, video, canvas, embed, object');
     for (var i = 0; i < media.length; i++) {
       var el = media[i];
-      /* A creative inside a collapsed slot has no measurable box, so a real
-         source counts as filled even while the slot is hidden. */
       if ((el.tagName === 'IFRAME' || el.tagName === 'IMG') && el.getAttribute('src')) return true;
       var box = el.getBoundingClientRect();
       if (box.width > 20 && box.height > 20) return true;
@@ -261,7 +343,6 @@
     var now = Date.now();
     for (var i = 0; i < slots.length; i++) {
       var slot = slots[i];
-      /* A video zone manages its own space until it has a creative. */
       if (slot.querySelector('[data-pr-vast-state]')) continue;
       if (!slot.getClientRects().length) {
         slot.removeAttribute('data-pr-seen');
