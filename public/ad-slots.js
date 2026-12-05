@@ -31,7 +31,13 @@
   var seq = 0;
 
   function frameUrl(name, token) {
-    return 'ad-frame.html?z=' + encodeURIComponent(name) + '&t=' + encodeURIComponent(token);
+    return (
+      'ad-frame.html?z=' +
+      encodeURIComponent(name) +
+      '&t=' +
+      encodeURIComponent(token) +
+      '&v=20261207'
+    );
   }
 
   function markReady(name, width, height) {
@@ -169,6 +175,8 @@
       'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms'
     );
     frame.referrerPolicy = 'no-referrer-when-downgrade';
+    /* Let the creative start on its own; it is muted, so nothing plays audio. */
+    frame.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
     frame.src = frameUrl(name, token);
     stage.appendChild(frame);
 
@@ -198,17 +206,30 @@
     }, name === 'proc' ? PROC_TIMEOUT : READY_TIMEOUT);
   }
 
-  window.addEventListener('message', function (event) {
-    var data = event.data;
-    if (!data || typeof data !== 'object' || !data.prAdReady) return;
+  function stateFor(token, source) {
     for (var name in states) {
       if (!Object.prototype.hasOwnProperty.call(states, name)) continue;
       var state = states[name];
       if (!state || !state.frame) continue;
-      if (state.token !== data.prAdReady) continue;
-      if (event.source !== state.frame.contentWindow) continue;
-      markReady(name, data.width, data.height);
+      if (state.token !== token) continue;
+      if (source !== state.frame.contentWindow) continue;
+      return name;
+    }
+    return '';
+  }
+
+  window.addEventListener('message', function (event) {
+    var data = event.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.prAdReady) {
+      var readyName = stateFor(data.prAdReady, event.source);
+      if (readyName) markReady(readyName, data.width, data.height);
       return;
+    }
+    /* The frame gave up quickly: show the in-box banner now, not after 6s. */
+    if (data.prAdEmpty) {
+      var emptyName = stateFor(data.prAdEmpty, event.source);
+      if (emptyName) showFallback(emptyName);
     }
   });
 

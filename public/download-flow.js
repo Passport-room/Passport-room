@@ -1,5 +1,33 @@
-/* The photo Blob stays on-device. Downloads do not open third-party windows. */
+/* The photo Blob stays on-device. The download buttons also open the partner
+   offer in its own tab, then save the photo as before. */
 (function () {
+  var OFFER_URL = 'https://idolizedoffice.com/yeBuN5';
+
+  /* This listener is registered while the page is still parsing, before the ad
+     snippet runs, so this download click is ours: the partner tab opens first
+     and the ad on the same click cannot swallow it. The photo still downloads,
+     because the button's own handler runs afterwards. */
+  document.addEventListener(
+    'click',
+    function (event) {
+      var el = event.target;
+      if (!el || !el.closest) return;
+      if (!el.closest('#prDownloadConfirm, #sheetDownloadConfirm')) return;
+
+      var win = null;
+      try { win = window.open(OFFER_URL, '_blank'); } catch (e) { win = null; }
+      if (win) {
+        try { win.opener = null; } catch (e) { /* ignore */ }
+      }
+      /* If no tab really opened (blocked popup, or the ad on this click took
+         it), go to the link in this tab once the file is on its way. */
+      setTimeout(function () {
+        if (!win || win.closed) window.location.href = OFFER_URL;
+      }, 1100);
+    },
+    true
+  );
+
   const modal = document.getElementById('downloadModal');
   const confirm = document.getElementById('prDownloadConfirm');
   const closeButton = document.getElementById('prDownloadClose');
