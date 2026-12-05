@@ -5,8 +5,9 @@
    without allow-top-navigation). Vendor code therefore cannot navigate
    Passport Room or touch this page's listeners.
 
-   The frame fills its slot exactly, so the ad sits right in the box: home
-   banner, loading screen, single download box and sheet download box.
+   The frame fills its slot exactly, so the ad sits right in the box: single
+   download box and sheet download box. The home and loading-screen boxes were
+   removed; site-wide monetisation now runs through the top-level Monetag tag.
 
    Each slot is mounted fresh every time its box opens and torn down when it
    closes: no once-per-visit or once-per-tab limits. If no creative arrives
@@ -15,8 +16,6 @@
   'use strict';
 
   var ZONES = {
-    hero: true,
-    proc: true,
     photodl: true,
     sheetdl: true
   };
@@ -159,22 +158,6 @@
   };
 
   /* ---------------- zones ---------------- */
-
-  /* Home banner above the upload box: one fresh load per page view. */
-  mount('hero');
-
-  /* Loading screen: mount on open, tear down on close, every generation. */
-  var procView = document.getElementById('processingView');
-  if (procView) {
-    var syncProc = function () {
-      if (procView.classList.contains('hidden')) destroy('proc');
-      else mount('proc', true);
-    };
-    if (window.MutationObserver) {
-      new MutationObserver(syncProc).observe(procView, { attributes: true, attributeFilter: ['class'] });
-    }
-    syncProc();
-  }
 
   /* Download boxes: their own scripts mount/unmount them on open/close. This
      observer is a safety net (e.g. the dialog opened some other way). */

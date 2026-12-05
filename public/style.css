@@ -4444,13 +4444,6 @@ select:focus {
   margin-bottom: 4px;
 }
 
-/* Banner above the upload box: clear space on both sides so it never sits
-   flush against the feature cards or the drop zone. */
-.pr-ad-hero {
-  margin-top: 22px;
-  margin-bottom: 12px;
-}
-
 .trustedLine {
   margin: 0 auto 4px;
   display: inline-flex;
@@ -4489,12 +4482,6 @@ select:focus {
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-/* Banner under the AI loading animation. */
-.pr-ad-proc {
-  margin-top: 26px;
-  margin-bottom: 26px;
 }
 
 /* Monetag zone wrapper. Width-capped so a wide desktop creative is fitted
@@ -5391,15 +5378,6 @@ body.is-pro .pr-hta { display:none !important; }
 }
 .pr-ad[data-pr-ad-state="ready"] > .pr-ad-stage > .pr-ad-frame {
   opacity: 1;
-}
-/* Each slot keeps a real ad-sized box: the Monetag creative fills it. */
-.pr-ad.pr-ad-hero > .pr-ad-stage {
-  height: clamp(200px, 40vw, 320px);
-}
-/* Loading screen box: never wider than the loader column. */
-.pr-ad.pr-ad-proc > .pr-ad-stage {
-  max-width: 400px;
-  height: clamp(180px, 44vw, 280px);
 }
 /* Download boxes: centered inside the dialog. */
 .pr-ad.pr-ad-modal > .pr-ad-stage {
