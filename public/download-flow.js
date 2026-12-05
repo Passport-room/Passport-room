@@ -1,7 +1,5 @@
-/* The photo Blob stays on-device; the finished file is saved from the tap.
-   The download button then hands the visitor to the ad link, as requested. */
+/* The photo Blob stays on-device. Downloads do not open third-party windows. */
 (function () {
-  const AD_URL = 'https://uplcm.com/4/12426340';
   const modal = document.getElementById('downloadModal');
   const confirm = document.getElementById('prDownloadConfirm');
   const closeButton = document.getElementById('prDownloadClose');
@@ -157,8 +155,6 @@
       // Safari and slow mobile devices need time to consume the Blob URL.
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       close();
-      // Hand the visitor to the ad link; it moves on and saves the photo itself.
-      setTimeout(() => { window.location.href = AD_URL; }, 300);
       try { window.dispatchEvent(new CustomEvent('pr:photo-created')); } catch (_) {}
       try { onDownloaded?.(); } catch (_) { /* analytics must not affect export */ }
     } catch (_) {
