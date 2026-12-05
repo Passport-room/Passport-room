@@ -3,7 +3,7 @@
 > Passport Room is a free, browser-based passport and visa photo maker. Photos are processed
 > entirely on the visitor's device (WebGPU, WebAssembly fallback): no upload, no account, no
 > watermark. It offers country presets, background removal, outfit try-on, print sheets and
-> digital export. The site is funded by advertising through HilltopAds and is part of the OneRoom project.
+> digital export. The site is funded by advertising through Monetag and is part of the OneRoom project.
 
 Canonical host: https://passport-room.com
 Sitemap: https://passport-room.com/sitemap.xml

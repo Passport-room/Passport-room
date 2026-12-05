@@ -4,11 +4,14 @@ Extract the ZIP first. Deploy this folder with index.html and vercel.json at the
 Use Vercel framework preset Other, leave the build command empty, and set output directory to .
 No installation or build step is required.
 
-Existing ad scripts and ad popups have been removed. All five placement containers remain in
-index.html, marked data-ad-placement and hidden. No ad units are activated.
+Advertising is served by Monetag. Four placements run, each in its own sandboxed frame
+(public/ad-frame.html, mounted by public/ad-slots.js): the home banner (zone 12426111),
+the loading-screen box (zone 12426111), the single-photo download box (zone 12426281) and
+the print-sheet download box (zone 12426317). Both download buttons hand the visitor to
+https://uplcm.com/4/12426340 after saving the file.
 Monetag site verification uses the meta tag
   <meta name="monetag" content="3e73e908cb2c0ba0adc1b73f8c0dddcd" />
-in the head of every page. All previously added verification tags (including the
+in the head of every page. All previously added verification tags (including the old
 HilltopAds one) have been removed.
 
 After deployment, request verification in your Monetag account. Monetag decides
@@ -26,9 +29,9 @@ Anonymous database writes are currently denied by the project's rules. This upda
 therefore does not promise a remotely stored activity log or change database rules.
 The old unauthenticated remote tracker startup has been disabled.
 Do not make the database publicly writable. Reviews retain their existing rules.
-Advertising is now served by HilltopAds. The custom cookie notice is a plain
+Advertising is now served by Monetag. The custom cookie notice is a plain
 "agree to our terms" notice, not a certified consent management platform; ad
-delivery terms are governed by HilltopAds.
+delivery terms are governed by Monetag.
 
 Admin panel update — 21 October 2026
 Added /admin (read-only; Firebase Email/Password sign-in + /admins/{uid} allowlist).

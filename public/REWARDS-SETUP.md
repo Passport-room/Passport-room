@@ -189,7 +189,7 @@ calls those, the admin form is where they are declared.
 
 The rewards page intentionally loads **no ad code**. Mixing incentivised traffic with ads on
 the same page is a policy risk, so the ad loader was left out of `rewards/index.html`; the rest of
-the rest of the site keeps its HilltopAds setup unchanged. The rewards page also states plainly that
+the rest of the site keeps its Monetag setup unchanged. The rewards page also states plainly that
 points are not cash, that payouts are manual, and that partners can reverse a completion.
 
 ---
