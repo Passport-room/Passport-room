@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Advertisement</title>
 <style>
+  /* Transparent while a creative loads: an empty frame must never paint a
+     black rectangle under the "ADVERTISEMENT" label (mobile bug). */
   html, body {
     margin: 0;
     padding: 0;
     width: 100%;
     height: 100%;
-    background: #000;
+    background: transparent;
     overflow: hidden;
   }
   body {
@@ -33,18 +35,6 @@
     border: 0;
     max-width: 100%;
   }
-  /* Monetag creatives fill the frame, so the ad sits exactly in its box. */
-  .pr-vignette,
-  .pr-vignette * {
-    max-width: 100%;
-  }
-  .pr-vignette {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 2147483000;
-  }
 </style>
 </head>
 <body>
@@ -56,59 +46,81 @@
   var zone = params.get('z') || 'hero';
   var token = params.get('t') || '';
 
-  /* Monetag zones, one per Passport Room placement. */
-  var ZONES = {
-    proc: '320927',       /* loading screen: the site-wide tag's zone */
-    photodl: '12426281',  /* single-photo download box */
-    sheetdl: '12426317'   /* print-sheet download box */
+  /* Banner zones: the network's own snippet, byte for byte as supplied. */
+  var BANNERS = {
+    hero: '\/\/juvenilechoice.com\/bgX.VUsPdEG_lG0\/YjWMcr\/De\/m\/9VufZGUllCkJPVTxcH2mNHz\/MZ2QNADFkDtVN\/zHYv3\/MLzRYF1mMzwI',
+    photodl: '\/\/juvenilechoice.com\/biXbV_s.dLGOlo0xYJWpcw\/deQm\/9TuJZKUgl\/kyPWTjcV2VNLzvQ_1BMPD\/kFt\/NvzeY\/3mNXDAUmxYMQwo',
+    sheetdl: '\/\/juvenilechoice.com\/bGXuV.sddhG\/l\/0XYFWacO\/Eejm_9\/umZKUTllk\/PIT\/cQ2\/NgzkQW1IMWj\/UUtmNIzhY\/3YNfDwUwyMOsQN'
   };
 
-  var SOURCES = {
-    proc: 'https://quge5.com/88/tag.min.js',
-    photodl: 'https://n6wxm.com/vignette.min.js',
-    sheetdl: 'https://n6wxm.com/vignette.min.js'
-  };
+  var settled = false;      /* ready or failed already reported */
 
-  var reported = false;
-
-  function send(w, h) {
-    if (reported) return;
-    reported = true;
-    try {
-      window.parent.postMessage({ prAdReady: token, width: w, height: h, zone: zone }, '*');
-    } catch (e) { /* ignore */ }
+  function post(payload) {
+    try { window.parent.postMessage(payload, '*'); } catch (e) { /* ignore */ }
   }
 
-  /* Scan for the creative Monetag built and report its real size. */
-  function scan() {
-    if (reported) return;
-    var kids = document.body.children;
-    for (var i = 0; i < kids.length; i++) {
-      var el = kids[i];
-      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
-      var w = el.offsetWidth || 0;
-      var h = el.offsetHeight || 0;
-      if (w > 8 && h > 8) {
-        el.classList.add('pr-vignette');
-        send(w, h);
-        return;
+  /* Banner creatives report readiness or failure to their host frame. */
+  function ready(w, h) {
+    if (settled) return;
+    settled = true;
+    post({ prAdReady: token, width: w, height: h, zone: zone });
+  }
+
+  function failed(reason) {
+    if (settled) return;
+    settled = true;
+    post({ prAdFailed: token, zone: zone, reason: reason || 'no-fill' });
+  }
+
+  /* -------- banner zones: let the network build its own frame -------- */
+
+  function runBanner(src) {
+    function scan() {
+      if (settled) return;
+      var kids = document.body.children;
+      for (var i = 0; i < kids.length; i++) {
+        var el = kids[i];
+        if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
+        var w = el.offsetWidth || 0;
+        var h = el.offsetHeight || 0;
+        if (w > 8 && h > 8) {
+          el.style.flex = '0 0 auto';
+          ready(w, h);
+          return;
+        }
       }
     }
+
+    try {
+      new MutationObserver(scan).observe(document.body, { childList: true, subtree: true, attributes: true });
+    } catch (e) { /* ignore */ }
+    window.addEventListener('load', function () { setTimeout(scan, 120); setTimeout(scan, 600); });
+    setInterval(scan, 250);
+
+    var s = document.createElement('script');
+    s.settings = {};
+    s.src = src;
+    s.async = true;
+    s.referrerPolicy = 'no-referrer-when-downgrade';
+    document.body.appendChild(s);
   }
 
-  try {
-    new MutationObserver(scan).observe(document.body, { childList: true, subtree: true, attributes: true });
-  } catch (e) { /* ignore */ }
-  window.addEventListener('load', function () { setTimeout(scan, 120); setTimeout(scan, 600); });
-  setInterval(scan, 250);
+  /* -------- loading-screen ad: exact supplied network snippet -------- */
 
-  /* The supplied Monetag snippet, with this placement's zone. */
-  (function (s) {
-    s.dataset.zone = ZONES[zone] || ZONES.proc;
-    s.src = SOURCES[zone] || SOURCES.proc;
+  if (zone === 'proc') {
+    (function(wydwu){
+    var d = document,
+        s = d.createElement('script'),
+        l = d.currentScript || d.scripts[d.scripts.length - 1];
+    s.settings = wydwu || {};
+    s.src = "\/\/juvenilechoice.com\/brXzVOs_d.GxlJ0wYOWfcS\/pePmI9iueZDUblJkxPjTZcw2PNIzVQF1sNTjUUEtmN-zCYS3-NoD\/UI2kOxQI";
     s.async = true;
-    s.dataset.cfasync = 'false';
-  })([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')));
+    s.referrerPolicy = 'no-referrer-when-downgrade';
+    l.parentNode.insertBefore(s, l);
+    })({})
+  } else if (BANNERS[zone]) {
+    runBanner(BANNERS[zone]);
+  }
 })();
 </script>
 </body>

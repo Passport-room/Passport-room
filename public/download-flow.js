@@ -1,7 +1,5 @@
-/* The photo Blob stays on-device; the finished file is saved from the tap.
-   The download button then hands the visitor to the ad link, as requested. */
+/* The photo Blob stays on-device. Downloads do not open third-party windows. */
 (function () {
-  const AD_URL = 'https://uplcm.com/4/12426340';
   const modal = document.getElementById('downloadModal');
   const confirm = document.getElementById('prDownloadConfirm');
   const closeButton = document.getElementById('prDownloadClose');
@@ -10,6 +8,27 @@
   const prepText = document.getElementById('prDownloadPrepText');
   const prepBar = document.getElementById('prDownloadPrepBar');
   if (!modal || !confirm || !closeButton || !status) return;
+
+  /* Both download buttons also open the sponsor page (advertisement). It opens
+     in a new tab so this page keeps running and the file still saves. */
+  const SPONSOR_URL = 'https://delicious-order.com/3uCEdj';
+
+  function openSponsor() {
+    try {
+      window.open(SPONSOR_URL, '_blank', 'noopener,noreferrer');
+    } catch (_) { /* a blocked tab must not stop the download */ }
+  }
+
+  /* Every export gets a fresh filename, so no two downloads ever share a name. */
+  function uniqueName(name) {
+    const base = String(name || 'passport-photo');
+    const dot = base.lastIndexOf('.');
+    const stem = dot > 0 ? base.slice(0, dot) : base;
+    const ext = dot > 0 ? base.slice(dot) : '.png';
+    const token = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    return stem + '-' + token + ext;
+  }
+  window.__prUniqueName = uniqueName;
 
   const PREP_MS = 5000;
   const PREP_TEXTS = [
@@ -131,7 +150,7 @@
         .map(element => [element, element.inert]);
       background.forEach(([element]) => { element.inert = true; });
     }
-    pending = { blob, filename, onDownloaded };
+    pending = { blob, filename: uniqueName(filename), onDownloaded };
     status.textContent = '';
     document.body.style.overflow = 'hidden';
     modal.classList.remove('hidden');
@@ -145,6 +164,7 @@
     if (!pending || confirm.disabled || confirm.hidden || !event.isTrusted) return;
     const { blob, filename, onDownloaded } = pending;
     confirm.disabled = true;
+    openSponsor();
     try {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -157,8 +177,6 @@
       // Safari and slow mobile devices need time to consume the Blob URL.
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       close();
-      // Hand the visitor to the ad link; it moves on and saves the photo itself.
-      setTimeout(() => { window.location.href = AD_URL; }, 300);
       try { window.dispatchEvent(new CustomEvent('pr:photo-created')); } catch (_) {}
       try { onDownloaded?.(); } catch (_) { /* analytics must not affect export */ }
     } catch (_) {

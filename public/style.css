@@ -4444,6 +4444,13 @@ select:focus {
   margin-bottom: 4px;
 }
 
+/* Banner above the upload box: clear space on both sides so it never sits
+   flush against the feature cards or the drop zone. */
+.pr-ad-hero {
+  margin-top: 22px;
+  margin-bottom: 12px;
+}
+
 .trustedLine {
   margin: 0 auto 4px;
   display: inline-flex;
@@ -4484,7 +4491,15 @@ select:focus {
   stroke-linejoin: round;
 }
 
-/* Monetag zone wrapper. Width-capped so a wide desktop creative is fitted
+/* The loading-screen ad stays in a stable, responsive 16:9 frame. */
+.pr-ad.pr-ad-proc {
+  width: min(100%, 640px);
+  aspect-ratio: 16 / 9;
+  margin-top: 26px;
+  margin-bottom: 26px;
+}
+
+/* HilltopAds zone wrapper. Width-capped so a wide desktop banner is cropped
    to the column instead of pushing the page sideways on phones. */
 .pr-ad {
   width: 100%;
@@ -4539,6 +4554,51 @@ select:focus {
 .pr-ad-modal {
   margin-top: 18px;
   margin-bottom: 18px;
+}
+
+/* Contained download video ad: sandboxed, closable, never covers the button. */
+.pr-contained-ad {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 160px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #000;
+}
+.pr-contained-ad-frame,
+.pr-vast-fallback-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+  border: 0;
+  background: #000;
+  overflow: hidden;
+}
+
+.pr-contained-ad-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font: 600 11px/1.2 var(--font-body);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.pr-contained-ad-close:hover {
+  background: rgba(0, 0, 0, 0.9);
+}
+
+.pr-contained-ad-close:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 /* ------------------------------------------------------------------
@@ -5211,7 +5271,7 @@ body.authOpen { overflow: hidden; }
 @keyframes prFade{from{opacity:0}to{opacity:1}}
 @keyframes prPop{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:none}}
 
-/* Monetag zones and download confirmation: established studio tokens. */
+/* HilltopAds zones and download confirmation: established studio tokens. */
 :root {
   --download-surface: oklch(0.19 0.045 300);
   --download-overlay: oklch(0.07 0.025 300 / 0.8);
@@ -5343,6 +5403,70 @@ body.is-pro .pr-hta { display:none !important; }
   padding: 16px;
 }
 
+/* HilltopAds VAST zone on the loading screen. */
+.pr-vast {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.pr-vast:empty {
+  display: none;
+}
+
+.pr-vast-player {
+  position: absolute;
+  inset: 0;
+}
+
+.pr-vast video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  cursor: pointer;
+}
+
+.pr-vast-sound {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: oklch(0.12 0.02 300 / 0.72);
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.pr-vast-play {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  border: 0;
+  background: oklch(0.1 0.02 300 / 0.45);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pr-vast-play[hidden] {
+  display: none;
+}
+
 /* ------------------------------------------------------------------
    Contained ad slots: loading screen, single download box, sheet box
    and the home banner. Each creative lives in its own sandboxed frame
@@ -5352,7 +5476,6 @@ body.is-pro .pr-hta { display:none !important; }
 .pr-ad .pr-ad-stage {
   position: relative;
   display: block;
-  width: 100%;
   max-width: 100%;
   margin: 0 auto;
   overflow: hidden;
@@ -5366,23 +5489,24 @@ body.is-pro .pr-hta { display:none !important; }
   top: 0;
   left: 0;
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 300px;
+  height: 250px;
   max-width: none !important;
   max-height: none !important;
   border: 0;
-  background: #0a0713;
-  /* Hidden until the creative reports in, so the slot never shows a black hole. */
-  opacity: 0;
-  transition: opacity 0.2s ease;
+  /* Keep the loading-screen iframe visually transparent around its creative. */
+  background: transparent;
+  transform-origin: 0 0;
 }
-.pr-ad[data-pr-ad-state="ready"] > .pr-ad-stage > .pr-ad-frame {
-  opacity: 1;
+/* The loading-screen ad fills its stable responsive frame. */
+.pr-ad.pr-ad-proc > .pr-ad-stage {
+  width: 100%;
+  height: 100%;
+  max-width: 640px;
 }
 /* Download boxes: centered inside the dialog. */
 .pr-ad.pr-ad-modal > .pr-ad-stage {
   max-width: 100%;
-  height: clamp(170px, 40vw, 240px);
 }
 
 /* In-box banner shown when no creative arrives in ~3 seconds. */
@@ -5422,74 +5546,6 @@ body.is-pro .pr-hta { display:none !important; }
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #fff;
-}
-
-/* ------------------------------------------------------------------
-   Loading-screen ad: full-screen overlay that appears every time the
-   loading screen opens and stays until the visitor closes it.
-   ------------------------------------------------------------------ */
-.pr-loading-ad {
-  position: fixed;
-  inset: 0;
-  z-index: 1500;
-  overflow: hidden;
-  background: radial-gradient(120% 130% at 18% 8%, #3b1e6b 0%, #1b1330 48%, #0d1b33 100%);
-}
-.pr-loading-ad.hidden {
-  display: none !important;
-}
-.pr-loading-ad .pr-ad-stage {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  overflow: hidden;
-  border-radius: 0;
-  background: #0a0713;
-}
-.pr-loading-ad .pr-ad-frame {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-width: none !important;
-  max-height: none !important;
-  border: 0;
-  background: #0a0713;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-.pr-loading-ad[data-pr-ad-state="ready"] .pr-ad-frame {
-  opacity: 1;
-}
-.pr-loading-ad-close {
-  position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  right: 12px;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 999px;
-  background: rgba(10, 7, 19, 0.82);
-  color: #fff;
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  cursor: pointer;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-}
-.pr-loading-ad-close:hover,
-.pr-loading-ad-close:focus-visible {
-  border-color: #fff;
-  background: rgba(10, 7, 19, 0.95);
-  outline: none;
 }
 
 /* 5 second "preparing" state inside both download boxes. */
