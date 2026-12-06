@@ -1,281 +1,368 @@
 /* Passport Room ad placements.
 
-   Every creative loads inside ad-frame.html, which runs the network's own
-   snippet inside a contained frame (separate document, sandboxed without
-   allow-top-navigation). Vendor code therefore cannot navigate Passport Room,
-   open popunders on page clicks, or touch this page's listeners.
+   Download ads run in a small sandboxed frame so vendor code cannot cover the
+   download controls, open popups, or navigate the Passport Room page. Only the
+   first download dialog opened in a tab gets the ad.
 
-   The frame reports the creative size back; we scale it to fit the slot, so
-   the whole ad - video included - is visible and centered, never cropped.
-
-   Each slot is mounted fresh every time its box opens and torn down when it
-   closes: no once-per-visit or once-per-tab limits. If nothing arrives within
-   ~5 seconds an in-box banner takes over, so the box is never empty. */
+   The loading screen uses its VAST player first. The same contained ad frame
+   is used there only when the VAST request or its media fails. */
 (function () {
   'use strict';
 
-  var ZONES = {
-    /* maxW: 0 means "as wide as the slot"; maxH caps the scaled height. */
-    hero: { maxW: 0, maxH: 340 },
-    proc: { maxW: 400, maxH: 320 },
-    photodl: { maxW: 0, maxH: 280 },
-    sheetdl: { maxW: 0, maxH: 280 }
-  };
+  var adSrc = 'https://juvenilechoice.com/bEXeV.sAdxGelh0XYLWLcW/LefmX9_uMZUU/l/kPPJTlco2qNpz/Q/1INOjjUItdNTzaYO3oN/DeU/2PODQa';
+  var adSeenKey = 'pr-download-video-seen-v1';
+  var adShownInMemory = false;
 
-  var READY_TIMEOUT = 6000;
-  /* The loading screen tries the network player, then its video feed. */
-  var PROC_TIMEOUT = 9000;
-  var MAX_SCALE = 1.6;
-
-  var states = {};
-  var seq = 0;
-
-  function frameUrl(name, token) {
-    return (
-      'ad-frame.html?z=' +
-      encodeURIComponent(name) +
-      '&t=' +
-      encodeURIComponent(token) +
-      '&v=20261207'
-    );
+  function hasSeenDownloadAd() {
+    if (adShownInMemory) return true;
+    try {
+      adShownInMemory = window.sessionStorage.getItem(adSeenKey) === '1';
+    } catch (e) { /* session storage may be unavailable */ }
+    return adShownInMemory;
   }
 
-  function markReady(name, width, height) {
-    var state = states[name];
-    if (!state || state.cw) return;
-    if (state.timer) { clearTimeout(state.timer); state.timer = 0; }
-    state.cw = Math.max(1, Math.round(width || 300));
-    state.ch = Math.max(1, Math.round(height || 250));
-    if (state.slot) {
-      state.slot.classList.remove('pr-ad-empty');
-      state.slot.setAttribute('data-pr-ad-state', 'ready');
-    }
-    fit(name);
+  function markDownloadAdSeen() {
+    adShownInMemory = true;
+    try { window.sessionStorage.setItem(adSeenKey, '1'); } catch (e) { /* best effort */ }
   }
 
-  /* Measure the creative straight from the frame's own document. Works for
-     every zone, including the video player which builds its box itself. */
-  function measure(name) {
-    var state = states[name];
-    if (!state || !state.frame || state.cw) return;
-    var doc;
-    try { doc = state.frame.contentDocument; } catch (e) { return; }
-    if (!doc || !doc.body) return;
-    var kids = doc.body.children;
-    for (var i = 0; i < kids.length; i++) {
-      var el = kids[i];
-      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
-      var w = el.offsetWidth || 0;
-      var h = el.offsetHeight || 0;
-      if (w > 8 && h > 8) {
-        markReady(name, w, h);
-        return;
-      }
-    }
+  function adDocument() {
+    return '<!doctype html><html><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<style>html,body{width:100%;height:100%;margin:0;overflow:hidden}</style>' +
+      '</head><body><script>(function(){var d=document,s=d.createElement("script"),' +
+      'l=d.currentScript||d.scripts[d.scripts.length-1];s.settings={};s.src="' + adSrc + '";' +
+      's.async=true;s.referrerPolicy="no-referrer-when-downgrade";' +
+      'l.parentNode.insertBefore(s,l);})();<\/script></body></html>';
   }
 
-  function fit(name) {
-    var state = states[name];
-    if (!state || !state.frame || !state.cw) return;
-    var limits = ZONES[name];
-    var slotW = state.slot.clientWidth || 300;
-    var maxW = limits.maxW ? Math.min(limits.maxW, slotW) : slotW;
-    if (maxW < 80) maxW = slotW;
-    var k = Math.min(maxW / state.cw, limits.maxH / state.ch, MAX_SCALE);
-    if (!isFinite(k) || k <= 0) k = 1;
-
-    state.scale = k;
-    state.stage.style.width = Math.round(state.cw * k) + 'px';
-    state.stage.style.height = Math.round(state.ch * k) + 'px';
-    state.frame.style.width = state.cw + 'px';
-    state.frame.style.height = state.ch + 'px';
-    state.frame.style.transform = 'scale(' + k + ')';
-  }
-
-  function destroy(name) {
-    var state = states[name];
-    if (!state) return;
-    states[name] = null;
-    if (state.timer) clearTimeout(state.timer);
-    if (state.poll) clearInterval(state.poll);
-    state.timer = 0;
-    state.poll = 0;
-    state.frame = null;
-    state.fallback = null;
-    if (state.stage && state.stage.parentNode) state.stage.parentNode.removeChild(state.stage);
-    if (state.slot) {
-      state.slot.classList.remove('pr-ad-empty');
-      state.slot.removeAttribute('data-pr-ad-state');
-    }
-  }
-
-  function fallbackBanner() {
-    var banner = document.createElement('div');
-    banner.className = 'pr-ad-fallback';
-    banner.setAttribute('role', 'presentation');
-
-    var title = document.createElement('span');
-    title.className = 'pr-ad-fallback-title';
-    title.textContent = 'Passport Room';
-
-    var sub = document.createElement('span');
-    sub.className = 'pr-ad-fallback-sub';
-    sub.textContent = 'Free, private passport & visa photos — 300 DPI, made on your device';
-
-    var cta = document.createElement('span');
-    cta.className = 'pr-ad-fallback-cta';
-    cta.textContent = 'Passport & visa sizes';
-
-    banner.appendChild(title);
-    banner.appendChild(sub);
-    banner.appendChild(cta);
-    return banner;
-  }
-
-  function showFallback(name) {
-    var state = states[name];
-    if (!state || state.fallback || state.cw) return;
-    if (state.timer) { clearTimeout(state.timer); state.timer = 0; }
-    if (state.poll) { clearInterval(state.poll); state.poll = 0; }
-    if (state.frame) {
-      if (state.frame.parentNode) state.frame.parentNode.removeChild(state.frame);
-      state.frame = null;
-    }
-    state.fallback = fallbackBanner();
-    state.stage.style.width = '100%';
-    state.stage.style.height = '100%';
-    state.stage.appendChild(state.fallback);
-    if (state.slot) state.slot.setAttribute('data-pr-ad-state', 'fallback');
-  }
-
-  function mount(name, force) {
-    var slot = document.querySelector('[data-pr-zone="' + name + '"]');
-    if (!slot || !ZONES[name]) return;
-    var current = states[name];
-    if (!force && current && current.slot === slot && current.stage && current.stage.isConnected) return;
-
-    destroy(name);
-
-    var token = 'pr-ad-' + (++seq) + '-' + name;
-    var stage = document.createElement('div');
-    stage.className = 'pr-ad-stage';
-    /* Placeholder height while the creative loads, then the exact ad size. */
-    stage.style.width = '100%';
-    stage.style.height = '0px';
-
+  function createAdFrame(className) {
     var frame = document.createElement('iframe');
-    frame.className = 'pr-ad-frame';
-    frame.setAttribute('title', 'Advertisement');
-    frame.setAttribute('scrolling', 'no');
-    frame.setAttribute('loading', 'eager');
-    /* Scripts, its own cookies and popups on a direct ad click - but no
-       allow-top-navigation, so it can never redirect Passport Room. */
-    frame.setAttribute(
-      'sandbox',
-      'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms'
-    );
+    frame.className = className;
+    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.setAttribute('title', 'Advertisement video');
+    frame.setAttribute('loading', 'lazy');
     frame.referrerPolicy = 'no-referrer-when-downgrade';
-    /* Let the creative start on its own; it is muted, so nothing plays audio. */
-    frame.setAttribute('allow', 'autoplay; encrypted-media; fullscreen');
-    frame.src = frameUrl(name, token);
-    stage.appendChild(frame);
-
-    slot.appendChild(stage);
-    slot.classList.remove('pr-ad-empty');
-
-    var state = {
-      slot: slot,
-      stage: stage,
-      frame: frame,
-      fallback: null,
-      token: token,
-      cw: 0,
-      ch: 0,
-      scale: 1,
-      timer: 0
-    };
-    states[name] = state;
-    slot.setAttribute('data-pr-ad-state', 'loading');
-    state.poll = setInterval(function () {
-      if (states[name] !== state) { clearInterval(state.poll); return; }
-      if (state.cw) { clearInterval(state.poll); return; }
-      measure(name);
-    }, 300);
-    state.timer = setTimeout(function () {
-      if (states[name] === state) showFallback(name);
-    }, name === 'proc' ? PROC_TIMEOUT : READY_TIMEOUT);
+    frame.srcdoc = adDocument();
+    return frame;
   }
 
-  function stateFor(token, source) {
-    for (var name in states) {
-      if (!Object.prototype.hasOwnProperty.call(states, name)) continue;
-      var state = states[name];
-      if (!state || !state.frame) continue;
-      if (state.token !== token) continue;
-      if (source !== state.frame.contentWindow) continue;
-      return name;
-    }
-    return '';
-  }
+  function loadZone(slot) {
+    if (!slot || slot.getAttribute('data-pr-zone-loaded')) return;
+    var zone = slot.getAttribute('data-pr-zone');
+    if (zone !== 'sheetdl' && zone !== 'photodl') return;
+    slot.setAttribute('data-pr-zone-loaded', '1');
 
-  window.addEventListener('message', function (event) {
-    var data = event.data;
-    if (!data || typeof data !== 'object') return;
-    if (data.prAdReady) {
-      var readyName = stateFor(data.prAdReady, event.source);
-      if (readyName) markReady(readyName, data.width, data.height);
+    if (hasSeenDownloadAd()) {
+      slot.classList.add('pr-ad-empty');
       return;
     }
-    /* The frame gave up quickly: show the in-box banner now, not after 6s. */
-    if (data.prAdEmpty) {
-      var emptyName = stateFor(data.prAdEmpty, event.source);
-      if (emptyName) showFallback(emptyName);
-    }
-  });
+    markDownloadAdSeen();
+    slot.classList.remove('pr-ad-empty');
 
-  /* Keep the ad fitted when the window or the dialog is resized. */
-  window.addEventListener('resize', function () {
-    for (var name in states) {
-      if (Object.prototype.hasOwnProperty.call(states, name) && states[name]) fit(name);
-    }
-  });
-
-  window.__prAds = { mount: mount, destroy: destroy };
-  window.__prAdSlot = function (slot) {
-    if (slot && slot.getAttribute) mount(slot.getAttribute('data-pr-zone'), true);
-  };
-
-  /* ---------------- zones ---------------- */
-
-  /* Home banner above the upload box: one fresh load per page view. */
-  mount('hero');
-
-  /* Loading screen: mount on open, tear down on close, every generation. */
-  var procView = document.getElementById('processingView');
-  if (procView) {
-    var syncProc = function () {
-      if (procView.classList.contains('hidden')) destroy('proc');
-      else mount('proc', true);
-    };
-    if (window.MutationObserver) {
-      new MutationObserver(syncProc).observe(procView, { attributes: true, attributeFilter: ['class'] });
-    }
-    syncProc();
+    var wrap = document.createElement('div');
+    wrap.className = 'pr-contained-ad';
+    var frame = createAdFrame('pr-contained-ad-frame');
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'pr-contained-ad-close';
+    close.setAttribute('aria-label', 'Close advertisement');
+    close.textContent = 'CLOSE';
+    close.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      frame.srcdoc = '';
+      frame.remove();
+      wrap.remove();
+      slot.setAttribute('data-pr-zone-dismissed', '1');
+      slot.classList.add('pr-ad-empty');
+    });
+    wrap.appendChild(frame);
+    wrap.appendChild(close);
+    slot.appendChild(wrap);
   }
 
-  /* Download boxes: their own scripts mount/unmount them on open/close. This
-     observer is a safety net (e.g. the dialog opened some other way). */
-  function watchModal(id, zone) {
+  window.__prAdSlot = loadZone;
+
+  /* Inject once when either download dialog is opened. */
+  ['downloadModal', 'sheetDownloadModal'].forEach(function (id) {
     var modal = document.getElementById(id);
     if (!modal) return;
-    var sync = function () {
-      if (modal.classList.contains('hidden')) destroy(zone);
-      else mount(zone, true);
-    };
+    function sync() {
+      if (modal.classList.contains('hidden')) return;
+      var slot = modal.querySelector('[data-pr-zone]');
+      if (slot) loadZone(slot);
+    }
     if (window.MutationObserver) {
       new MutationObserver(sync).observe(modal, { attributes: true, attributeFilter: ['class'] });
     }
+    sync();
+  });
+
+  /* ------------------------------------------------------------------
+     Video (VAST 3.0) zone for the loading screen
+     ------------------------------------------------------------------ */
+  var host = document.querySelector('[data-pr-vast]');
+  var view = document.getElementById('processingView');
+  var player = null;
+  var fallbackFrame = null;
+  var fallbackTimer = 0;
+  var requestController = null;
+
+  function txt(node) {
+    return node ? String(node.textContent || '').trim() : '';
   }
-  watchModal('downloadModal', 'photodl');
-  watchModal('sheetDownloadModal', 'sheetdl');
+
+  function track(urls) {
+    for (var i = 0; i < urls.length; i++) {
+      if (!urls[i]) continue;
+      try { new Image().src = urls[i]; } catch (e) { /* tracking is best effort */ }
+    }
+  }
+
+  function parseVast(xml) {
+    var doc = new DOMParser().parseFromString(xml, 'text/xml');
+    var inlines = doc.querySelectorAll('Ad > InLine, Ad InLine');
+    var ads = [];
+    for (var i = 0; i < inlines.length; i++) {
+      var inline = inlines[i];
+      var linear = inline.querySelector('Linear');
+      if (!linear) continue;
+      var files = linear.querySelectorAll('MediaFile');
+      var mp4 = [];
+      for (var j = 0; j < files.length; j++) {
+        var f = files[j];
+        if ((f.getAttribute('type') || '').indexOf('video/mp4') !== 0) continue;
+        var src = txt(f);
+        if (src) mp4.push({ w: parseInt(f.getAttribute('width'), 10) || 0, src: src });
+      }
+      if (!mp4.length) continue;
+      mp4.sort(function (a, b) { return a.w - b.w; });
+      var pick = mp4[mp4.length - 1];
+      for (var k = 0; k < mp4.length; k++) {
+        if (mp4[k].w >= 480) { pick = mp4[k]; break; }
+      }
+      ads.push({
+        src: pick.src,
+        click: txt(linear.querySelector('ClickThrough')),
+        impression: [].map.call(inline.querySelectorAll('Impression'), txt),
+        start: [].map.call(linear.querySelectorAll('Tracking[event="start"]'), txt),
+        complete: [].map.call(linear.querySelectorAll('Tracking[event="complete"]'), txt)
+      });
+    }
+    return ads;
+  }
+
+  function clearFallbackTimer() {
+    if (fallbackTimer) clearTimeout(fallbackTimer);
+    fallbackTimer = 0;
+  }
+
+  function removePlayer() {
+    if (player && player.video) {
+      try {
+        player.video.pause();
+        player.video.removeAttribute('src');
+        player.video.load();
+      } catch (e) { /* ignore */ }
+    }
+    if (player && player.wrap && player.wrap.parentNode) player.wrap.parentNode.removeChild(player.wrap);
+    player = null;
+  }
+
+  function teardown() {
+    clearFallbackTimer();
+    if (requestController) {
+      try { requestController.abort(); } catch (e) { /* ignore */ }
+      requestController = null;
+    }
+    removePlayer();
+    if (fallbackFrame && fallbackFrame.parentNode) fallbackFrame.parentNode.removeChild(fallbackFrame);
+    fallbackFrame = null;
+    if (host) host.removeAttribute('data-pr-vast-state');
+  }
+
+  function showFallback() {
+    if (!host) return;
+    if (view && view.classList.contains('hidden')) { teardown(); return; }
+    clearFallbackTimer();
+    if (requestController) {
+      try { requestController.abort(); } catch (e) { /* ignore */ }
+      requestController = null;
+    }
+    removePlayer();
+    if (fallbackFrame) return;
+    host.setAttribute('data-pr-vast-state', 'fallback');
+    var slot = host.closest('.pr-ad');
+    if (slot) slot.classList.remove('pr-ad-empty');
+    fallbackFrame = createAdFrame('pr-vast-fallback-frame');
+    host.appendChild(fallbackFrame);
+  }
+
+  function build(ads) {
+    var wrap = document.createElement('div');
+    wrap.className = 'pr-vast-player';
+
+    var video = document.createElement('video');
+    video.muted = true;
+    video.defaultMuted = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.preload = 'auto';
+    video.loop = false;
+    wrap.appendChild(video);
+
+    var sound = document.createElement('button');
+    sound.type = 'button';
+    sound.className = 'pr-vast-sound';
+    sound.textContent = 'Sound off';
+    wrap.appendChild(sound);
+
+    var playBtn = document.createElement('button');
+    playBtn.type = 'button';
+    playBtn.className = 'pr-vast-play';
+    playBtn.textContent = 'Play video';
+    playBtn.hidden = true;
+    wrap.appendChild(playBtn);
+
+    sound.addEventListener('click', function (event) {
+      event.stopPropagation();
+      video.muted = !video.muted;
+      sound.textContent = video.muted ? 'Sound off' : 'Sound on';
+      if (!video.muted) { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
+    });
+
+    playBtn.addEventListener('click', function (event) {
+      event.stopPropagation();
+      playBtn.hidden = true;
+      var p = video.play();
+      if (p && p.catch) p.catch(function () { playBtn.hidden = false; });
+    });
+
+    /* Ad clicks stay separate from the page's download controls. */
+    video.addEventListener('click', function () {
+      if (ads[current] && ads[current].click) {
+        window.open(ads[current].click, '_blank', 'noopener');
+      }
+    });
+
+    var slot = host.closest('.pr-ad');
+    if (slot) slot.classList.remove('pr-ad-empty');
+    host.appendChild(wrap);
+    player = { wrap: wrap, video: video };
+
+    var current = 0;
+    var failed = [];
+
+    function load() {
+      var ad = ads[current];
+      if (!ad) return;
+      video.src = ad.src;
+      track(ad.impression);
+      track(ad.start);
+      var p = video.play();
+      if (p && p.catch) p.catch(function () { playBtn.hidden = false; });
+    }
+
+    video.addEventListener('ended', function () {
+      track(ads[current].complete);
+      current = (current + 1) % ads.length;
+      load();
+    });
+
+    video.addEventListener('error', function () {
+      failed.push(current);
+      if (failed.length >= ads.length) { showFallback(); return; }
+      current = (current + 1) % ads.length;
+      load();
+    });
+
+    load();
+  }
+
+  function startVideo() {
+    if (!host || host.getAttribute('data-pr-vast-state')) return;
+    var url = host.getAttribute('data-pr-vast');
+    if (!url) return;
+    host.setAttribute('data-pr-vast-state', 'loading');
+    requestController = typeof AbortController === 'function' ? new AbortController() : null;
+    var options = { credentials: 'omit', cache: 'no-store' };
+    if (requestController) options.signal = requestController.signal;
+    fallbackTimer = setTimeout(function () {
+      if (host && host.getAttribute('data-pr-vast-state') === 'loading') showFallback();
+    }, 3500);
+
+    fetch(url, options)
+      .then(function (res) {
+        if (!res.ok) throw new Error('VAST ' + res.status);
+        return res.text();
+      })
+      .then(function (xml) {
+        if (!host || host.getAttribute('data-pr-vast-state') !== 'loading') return;
+        if (!host.isConnected || (view && view.classList.contains('hidden'))) { teardown(); return; }
+        var ads = parseVast(xml);
+        if (!ads.length) { showFallback(); return; }
+        clearFallbackTimer();
+        requestController = null;
+        host.setAttribute('data-pr-vast-state', 'playing');
+        build(ads);
+      })
+      .catch(function () {
+        if (host && host.getAttribute('data-pr-vast-state') === 'loading') showFallback();
+      });
+  }
+
+  if (host) {
+    function syncVideo() {
+      var visible = view ? !view.classList.contains('hidden') : true;
+      if (visible) startVideo();
+      else teardown();
+    }
+    if (view && window.MutationObserver) {
+      new MutationObserver(syncVideo).observe(view, { attributes: true, attributeFilter: ['class'] });
+    }
+    syncVideo();
+  }
+
+  /* Collapse any other ad zone that did not receive a creative. */
+  var slots = Array.prototype.slice.call(document.querySelectorAll('.pr-ad'));
+
+  function filled(slot) {
+    var media = slot.querySelectorAll('iframe, img, ins, video, canvas, embed, object');
+    for (var i = 0; i < media.length; i++) {
+      var el = media[i];
+      if ((el.tagName === 'IFRAME' || el.tagName === 'IMG') && el.getAttribute('src')) return true;
+      var box = el.getBoundingClientRect();
+      if (box.width > 20 && box.height > 20) return true;
+    }
+    return false;
+  }
+
+  function check() {
+    var now = Date.now();
+    for (var i = 0; i < slots.length; i++) {
+      var slot = slots[i];
+      if (slot.querySelector('[data-pr-vast-state]')) continue;
+      if (!slot.getClientRects().length) {
+        slot.removeAttribute('data-pr-seen');
+        continue;
+      }
+      if (filled(slot)) {
+        slot.classList.remove('pr-ad-empty');
+        continue;
+      }
+      var seen = Number(slot.getAttribute('data-pr-seen') || 0);
+      if (!seen) { slot.setAttribute('data-pr-seen', String(now)); continue; }
+      if (now - seen < 8000) continue;
+      slot.classList.add('pr-ad-empty');
+    }
+  }
+
+  setTimeout(check, 3000);
+  var ticks = 0;
+  var timer = setInterval(function () {
+    check();
+    if (++ticks >= 90) clearInterval(timer);
+  }, 2000);
 })();

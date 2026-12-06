@@ -110,59 +110,16 @@
   var sheetConfirm = document.getElementById('sheetDownloadConfirm');
   var sheetStatus = document.getElementById('sheetDownloadStatus');
   var sheetClose = document.getElementById('sheetDownloadClose');
-  var sheetPreparing = document.getElementById('sheetDownloadPreparing');
-  var sheetPrepText = document.getElementById('sheetDownloadPrepText');
-  var sheetPrepBar = document.getElementById('sheetDownloadPrepBar');
   var sheetBlob = null;
   var sheetName = '';
   var sheetBusy = false;
-  var sheetPrep = null;
-
-  var SHEET_PREP_TEXTS = [
-    'Preparing your sheet…',
-    'Fixing your sheet…',
-    'Optimizing photo quality…',
-    'Almost ready…'
-  ];
 
   function setSheetBusy(busy) {
     sheetBusy = busy;
     if (!sheetConfirm) return;
+    sheetConfirm.disabled = busy;
     var label = sheetConfirm.querySelector('span');
     if (label) label.textContent = busy ? 'Preparing your sheet…' : 'Download Print Sheet';
-    /* Still inside the 5 second progress state: keep the button hidden. */
-    if (sheetConfirm.hidden) return;
-    sheetConfirm.disabled = busy || !sheetBlob;
-  }
-
-  function mountSheetAd() {
-    if (window.__prAds && window.__prAds.mount) window.__prAds.mount('sheetdl', true);
-  }
-
-  function unmountSheetAd() {
-    if (window.__prAds && window.__prAds.destroy) window.__prAds.destroy('sheetdl');
-  }
-
-  function startSheetPreparing() {
-    if (sheetPrep) { sheetPrep.cancel(); sheetPrep = null; }
-    if (!window.__prPrepare || !sheetPreparing) {
-      if (sheetConfirm) sheetConfirm.hidden = false;
-      return;
-    }
-    sheetPrep = window.__prPrepare({
-      button: sheetConfirm,
-      box: sheetPreparing,
-      textEl: sheetPrepText,
-      barEl: sheetPrepBar,
-      texts: SHEET_PREP_TEXTS,
-      onDone: function () {
-        if (!sheetConfirm) return;
-        sheetConfirm.disabled = sheetBusy || !sheetBlob;
-        if (!sheetConfirm.disabled) {
-          try { sheetConfirm.focus(); } catch (e) { /* optional */ }
-        }
-      }
-    });
   }
 
   function openSheet() {
@@ -170,8 +127,10 @@
     sheetModal.classList.remove('hidden');
     sheetModal.removeAttribute('aria-hidden');
     document.body.style.overflow = 'hidden';
-    mountSheetAd();
-    startSheetPreparing();
+    if (window.__prAdSlot) {
+      var slot = sheetModal.querySelector('[data-pr-zone]');
+      if (slot) window.__prAdSlot(slot);
+    }
     if (sheetClose) sheetClose.focus();
   }
 
@@ -179,8 +138,6 @@
     if (!sheetModal) return;
     sheetModal.classList.add('hidden');
     sheetBlob = null;
-    if (sheetPrep) { sheetPrep.cancel(); sheetPrep = null; }
-    unmountSheetAd();
     document.body.style.overflow = '';
   }
 
@@ -208,7 +165,7 @@
       sheetBlob = file;
       sheetName = 'passport-sheet-' + st.z.width + 'x' + st.z.height + 'mm.png';
       setSheetBusy(false);
-      if (sheetConfirm && !sheetConfirm.hidden) sheetConfirm.focus();
+      if (sheetConfirm) sheetConfirm.focus();
     }, function () {
       sheetBlob = null;
       setSheetBusy(false);
@@ -217,10 +174,8 @@
   }
 
   if (sheetConfirm) {
-    sheetConfirm.addEventListener('click', function (event) {
-      event.preventDefault();
-      event.stopPropagation();
-      if (!sheetBlob || sheetBusy || sheetConfirm.hidden) return;
+    sheetConfirm.addEventListener('click', function () {
+      if (!sheetBlob || sheetBusy) return;
       save(sheetBlob, sheetName);
       closeSheet();
       var k = kit();
