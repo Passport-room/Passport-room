@@ -5492,7 +5492,9 @@ body.is-pro .pr-hta { display:none !important; }
   max-width: none !important;
   max-height: none !important;
   border: 0;
-  background: #000;
+  /* Transparent, not black: an iframe whose creative never loads must not
+     paint a black plate under the "ADVERTISEMENT" label. */
+  background: transparent;
   transform-origin: 0 0;
 }
 /* Loading screen box: never wider than the loader column. */

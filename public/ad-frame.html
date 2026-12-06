@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Advertisement</title>
 <style>
+  /* Transparent while a creative loads: an empty frame must never paint a
+     black rectangle under the "ADVERTISEMENT" label (mobile bug). */
   html, body {
     margin: 0;
     padding: 0;
     width: 100%;
     height: 100%;
-    background: #000;
+    background: transparent;
     overflow: hidden;
   }
   body {
@@ -33,13 +35,13 @@
     border: 0;
     max-width: 100%;
   }
-  /* Loading-screen video creative: fills its box, keeps the picture clear. */
+  /* Loading-screen video creative: fills its box once frames are on screen. */
   .pr-vad {
     position: absolute;
     inset: 0;
     display: block;
     overflow: hidden;
-    background: #000;
+    background: transparent;
     cursor: pointer;
   }
   .pr-vad video {
@@ -47,7 +49,14 @@
     height: 100%;
     object-fit: cover;
     display: block;
-    background: #000;
+    background: transparent;
+    /* Hidden until a real frame is decoded, so a stalled request cannot
+       show as an empty black plate. */
+    opacity: 0;
+    transition: opacity 0.16s linear;
+  }
+  .pr-vad.pr-vad-live video {
+    opacity: 1;
   }
 </style>
 </head>
@@ -67,26 +76,51 @@
     sheetdl: '\/\/embellishedcoffee.com\/biXkV.sCd\/Gdlw0ZYIW\/cl\/seFmO9cudZ\/UAlLkNPnTmcA2eOGTwAI5iNjTacwtwNMzHYn5FMWDokT2_MWQW'
   };
 
-  /* Loading-screen zone: the network's video player, plus its video ad feed
-     used as a second attempt when the player returns nothing. */
-  var VIDEO_PLAYER = '\/\/embellishedcoffee.com\/b\/XbVSs.dDGglY0PYmWocs\/vexmw9TufZKUUlakDP-TMcG2mOcTAA_5MMBDkkLtUN\/ziYE5iMEDjkLxUMVw-';
+  /* Loading-screen zone: the network's video ad feed (VAST). */
   var VIDEO_VAST = 'https:\/\/embellishedcoffee.com\/dZmaF.zbd-GdNevfZgG_Ui\/jcknlN-ynYozp1q2_YsXtNu0va-Wx0ymzcA2_lCkDPESFZ-6HbI2J5Kl_aMWNQO9PN-zRYS5TMUD_kWxXNYwZ';
 
-  var reported = false;
+  /* If playback still has not started this long after the frame opened, the
+     host page is told to show its own banner. */
+  var PLAYBACK_DEADLINE = 3500;
+  /* How long a stall may last, before the first frame, before giving up. */
+  var STALL_GRACE = 1200;
 
-  function send(w, h) {
-    if (reported) return;
-    reported = true;
-    try {
-      window.parent.postMessage({ prAdReady: token, width: w, height: h, zone: zone }, '*');
-    } catch (e) { /* ignore */ }
+  var settled = false;      /* ready or failed already reported */
+  var videoEl = null;
+  var deadline = 0;
+  var stallTimer = 0;
+
+  function post(payload) {
+    try { window.parent.postMessage(payload, '*'); } catch (e) { /* ignore */ }
+  }
+
+  /* Only ever called once real frames are on screen. */
+  function ready(w, h) {
+    if (settled) return;
+    settled = true;
+    clearTimeout(deadline); deadline = 0;
+    clearTimeout(stallTimer); stallTimer = 0;
+    post({ prAdReady: token, width: w, height: h, zone: zone });
+  }
+
+  /* No fill, blocked autoplay, dead creative, CORS / 403 / 404: the host page
+     swaps in its own banner immediately instead of leaving a black box. */
+  function failed(reason) {
+    if (settled) return;
+    settled = true;
+    clearTimeout(deadline); deadline = 0;
+    clearTimeout(stallTimer); stallTimer = 0;
+    if (videoEl) {
+      try { videoEl.pause(); } catch (e) { /* ignore */ }
+    }
+    post({ prAdFailed: token, zone: zone, reason: reason || 'no-fill' });
   }
 
   /* -------- banner zones: let the network build its own frame -------- */
 
   function runBanner(src) {
     function scan() {
-      if (reported) return;
+      if (settled) return;
       var kids = document.body.children;
       for (var i = 0; i < kids.length; i++) {
         var el = kids[i];
@@ -95,7 +129,7 @@
         var h = el.offsetHeight || 0;
         if (w > 8 && h > 8) {
           el.style.flex = '0 0 auto';
-          send(w, h);
+          ready(w, h);
           return;
         }
       }
@@ -126,80 +160,133 @@
     return '';
   }
 
-  function runVideo() {
-    var done = false;
+  function isMp4(file) {
+    var type = (file.getAttribute('type') || '').toLowerCase();
+    var src = (file.textContent || '').trim();
+    if (!src) return false;
+    if (type) return type.indexOf('mp4') >= 0;
+    return /\.mp4(?:[?#]|$)/i.test(src);
+  }
 
-    function play(mediaUrl, clickUrl) {
-      if (done) return;
-      done = true;
+  /* A creative is only "live" once it has time on the clock AND real pixels. */
+  function startVideo(mediaUrl, clickUrl) {
+    if (settled) return;
 
-      var link = document.createElement('a');
-      link.className = 'pr-vad';
-      link.setAttribute('role', 'presentation');
-      link.href = clickUrl || mediaUrl;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
+    var link = document.createElement('a');
+    link.className = 'pr-vad';
+    link.setAttribute('role', 'presentation');
+    link.href = clickUrl || mediaUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
 
-      var video = document.createElement('video');
-      video.src = mediaUrl;
-      video.autoplay = true;
-      video.loop = true;
-      video.muted = true;
-      video.defaultMuted = true;
-      video.setAttribute('muted', '');
-      video.setAttribute('playsinline', '');
-      video.setAttribute('webkit-playsinline', '');
-      video.preload = 'auto';
-      link.appendChild(video);
-      document.body.appendChild(link);
+    var video = document.createElement('video');
+    videoEl = video;
+    video.src = mediaUrl;
+    video.autoplay = true;
+    video.loop = true;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    link.appendChild(video);
+    document.body.appendChild(link);
 
-      var attempt = function () {
-        var p = video.play();
-        if (p && p.catch) p.catch(function () { /* autoplay blocked; poster stays */ });
-      };
-      attempt();
-      video.addEventListener('loadeddata', attempt);
-
+    function confirmPlayback() {
+      if (settled) return;
+      if (!(video.currentTime > 0.1)) return;
+      if (!(video.videoWidth > 0)) return;
+      clearTimeout(stallTimer); stallTimer = 0;
+      link.classList.add('pr-vad-live');
       /* 16:9 ad box; the host page scales it to fit the slot. */
-      send(480, 270);
+      ready(480, 270);
     }
 
+    video.addEventListener('playing', confirmPlayback);
+    video.addEventListener('timeupdate', confirmPlayback);
+    video.addEventListener('seeked', confirmPlayback);
+
+    video.addEventListener('error', function () {
+      failed('video-error');
+    });
+    video.addEventListener('abort', function () {
+      failed('video-abort');
+    });
+    video.addEventListener('stalled', function () {
+      if (settled) return;
+      /* Buffering mid-roll after playback is fine; a stall before the first
+         frame is a dead creative. */
+      if (video.currentTime > 0.1 && video.videoWidth > 0) return;
+      clearTimeout(stallTimer);
+      stallTimer = setTimeout(function () {
+        if (settled) return;
+        if (video.currentTime > 0.1 && video.videoWidth > 0) return;
+        failed('video-stalled');
+      }, STALL_GRACE);
+    });
+
+    function attempt() {
+      if (settled) return;
+      try {
+        var p = video.play();
+        if (p && p.catch) p.catch(function () { /* autoplay blocked; deadline decides */ });
+      } catch (e) { /* blocked synchronously; deadline decides */ }
+    }
+    attempt();
+    video.addEventListener('loadedmetadata', attempt);
+    video.addEventListener('loadeddata', attempt);
+    video.addEventListener('canplay', attempt);
+  }
+
+  function runVideo() {
+    deadline = setTimeout(function () {
+      failed('playback-timeout');
+    }, PLAYBACK_DEADLINE);
+
     fetch(VIDEO_VAST, { credentials: 'omit', referrerPolicy: 'no-referrer-when-downgrade' })
-      .then(function (res) { return res.text(); })
+      .then(function (res) {
+        if (!res.ok) throw new Error('vast-http-' + res.status);
+        return res.text();
+      })
       .then(function (text) {
+        if (settled) return;
         var xml = new DOMParser().parseFromString(text, 'text/xml');
+        if (!xml || xml.getElementsByTagName('parsererror').length) {
+          failed('vast-parse');
+          return;
+        }
         var files = xml.getElementsByTagName('MediaFile');
         var chosen = '';
         var fallback = '';
         for (var i = 0; i < files.length; i++) {
-          var type = files[i].getAttribute('type') || '';
-          if (type.indexOf('mp4') < 0) continue;
+          if (!isMp4(files[i])) continue;
           var src = (files[i].textContent || '').trim();
-          if (!src) continue;
           if (!fallback) fallback = src;
           var width = parseInt(files[i].getAttribute('width'), 10) || 0;
-          if (!chosen && width && width <= 720) chosen = src;
+          if (!chosen && (!width || width <= 720)) chosen = src;
         }
         var media = chosen || fallback;
-        if (!media) return;
+        if (!media) {
+          failed('vast-no-media');
+          return;
+        }
 
         var click = firstText(xml, 'ClickThrough');
         var impression = firstText(xml, 'Impression');
         if (impression) {
           try { new Image().src = impression; } catch (e) { /* ignore */ }
         }
-        play(media, click);
+        startVideo(media, click);
       })
-      .catch(function () { /* host page shows its in-box banner */ });
+      .catch(function () {
+        failed('vast-fetch');
+      });
   }
 
   if (zone === 'proc') {
-    /* Play the video creative from the network's feed; if that returns no ad,
-       give the network's own player a turn before the in-box banner. */
     runVideo();
-    setTimeout(function () {
-      if (!reported) runBanner(VIDEO_PLAYER);
-    }, 3000);
   } else if (BANNERS[zone]) {
     runBanner(BANNERS[zone]);
   }
