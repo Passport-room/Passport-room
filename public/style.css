@@ -5473,40 +5473,35 @@ body.is-pro .pr-hta { display:none !important; }
    ------------------------------------------------------------------ */
 .pr-ad .pr-ad-stage {
   position: relative;
-  width: 100%;
+  display: block;
   max-width: 100%;
   margin: 0 auto;
   overflow: hidden;
   border-radius: 12px;
   background: #0a0713;
 }
+/* The creative keeps its own pixel size and is scaled from the top-left, so
+   the whole ad (video included) always fits the box without cropping. */
 .pr-ad .pr-ad-frame {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   display: block;
-  width: 100%;
-  height: 100%;
-  max-height: none;
+  width: 300px;
+  height: 250px;
+  max-width: none !important;
+  max-height: none !important;
   border: 0;
   background: #000;
+  transform-origin: 0 0;
 }
-/* Home banner keeps its slim banner shape. */
-.pr-ad-hero .pr-ad-stage {
-  height: 100px;
-}
-@media (max-width: 639px) {
-  .pr-ad-hero .pr-ad-stage {
-    height: 90px;
-  }
-}
-/* Loading screen: same 16:9 box the video zone used. */
+/* Loading screen box: never wider than the loader column. */
 .pr-ad.pr-ad-proc > .pr-ad-stage {
   max-width: 400px;
-  aspect-ratio: 16 / 9;
 }
-/* Download boxes: fill the whole slot, centered, no gaps. */
+/* Download boxes: centered inside the dialog. */
 .pr-ad.pr-ad-modal > .pr-ad-stage {
-  aspect-ratio: 16 / 9;
+  max-width: 100%;
 }
 
 /* In-box banner shown when no creative arrives in ~3 seconds. */

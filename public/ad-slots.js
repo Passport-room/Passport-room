@@ -1,56 +1,89 @@
 /* Passport Room ad placements.
 
-   Every ad runs inside its own sandboxed iframe (no allow-same-origin, no
-   allow-top-navigation). Vendor code therefore cannot touch this page's
-   listeners, open popunders on page clicks, or navigate Passport Room away.
+   Every creative loads inside ad-frame.html, which runs the network's own
+   snippet inside a contained frame (separate document, sandboxed without
+   allow-top-navigation). Vendor code therefore cannot navigate Passport Room,
+   open popunders on page clicks, or touch this page's listeners.
 
-   Each slot is mounted fresh every time its container opens and torn down when
-   it closes, so the creative is reloaded on every loading screen, single
-   download box and sheet download box. If no creative fills the box within
-   ~3 seconds an in-box banner replaces the frame, so the box is never empty. */
+   The frame reports the creative size back; we scale it to fit the slot, so
+   the whole ad - video included - is visible and centered, never cropped.
+
+   Each slot is mounted fresh every time its box opens and torn down when it
+   closes: no once-per-visit or once-per-tab limits. If nothing arrives within
+   ~5 seconds an in-box banner takes over, so the box is never empty. */
 (function () {
   'use strict';
 
-  var SOURCES = {
-    hero: '//juvenilechoice.com/bqXPV.s/dbG/lg0tYzW/cb/Zeemm9guWZ/Ukl/k_PSThc/2aNbzFMK2/NZDdkStINfz/Y/3/MSzHYE1/MYwU',
-    proc: 'https://juvenilechoice.com/bEXeV.sAdxGelh0XYLWLcW/LefmX9_uMZUU/l/kPPJTlco2qNpz/Q/1INOjjUItdNTzaYO3oN/DeU/2PODQa',
-    photodl: 'https://juvenilechoice.com/bEXeV.sAdxGelh0XYLWLcW/LefmX9_uMZUU/l/kPPJTlco2qNpz/Q/1INOjjUItdNTzaYO3oN/DeU/2PODQa',
-    sheetdl: 'https://juvenilechoice.com/bEXeV.sAdxGelh0XYLWLcW/LefmX9_uMZUU/l/kPPJTlco2qNpz/Q/1INOjjUItdNTzaYO3oN/DeU/2PODQa'
+  var ZONES = {
+    /* maxW: 0 means "as wide as the slot"; maxH caps the scaled height. */
+    hero: { maxW: 0, maxH: 340 },
+    proc: { maxW: 400, maxH: 320 },
+    photodl: { maxW: 0, maxH: 280 },
+    sheetdl: { maxW: 0, maxH: 280 }
   };
 
-  /* How long a slot may stay blank before the in-box banner takes over. */
-  var READY_TIMEOUT = 3000;
+  var READY_TIMEOUT = 6000;
+  /* The loading screen tries the network player, then its video feed. */
+  var PROC_TIMEOUT = 9000;
+  var MAX_SCALE = 1.6;
 
   var states = {};
   var seq = 0;
 
-  function adDocument(src, token) {
-    return '<!doctype html><html><head><meta charset="utf-8">' +
-      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<style>' +
-      'html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;' +
-      'display:flex;align-items:center;justify-content:center}' +
-      'body>*{max-width:100%!important;max-height:100%!important}' +
-      'img,video,canvas,iframe,ins{max-width:100%;max-height:100%;border:0}' +
-      '</style></head><body><script>(function(){' +
-      'var AD=' + JSON.stringify(src) + ';' +
-      'var TOKEN=' + JSON.stringify(token) + ';' +
-      'var sent=false;var timer=null;' +
-      'function ready(){if(sent)return;sent=true;if(timer){clearInterval(timer);timer=null;}' +
-      'try{parent.postMessage({prAdReady:TOKEN},"*");}catch(e){}}' +
-      'function sized(el){try{var r=el.getBoundingClientRect();return r.width>8&&r.height>8;}catch(e){return false;}}' +
-      'function scan(){var list=document.body.children;for(var i=0;i<list.length;i++){' +
-      'var el=list[i];var tag=el.tagName;' +
-      'if(tag==="SCRIPT")continue;' +
-      'if(tag==="IFRAME"||tag==="IMG"||tag==="INS"||tag==="VIDEO"||tag==="CANVAS"||tag==="OBJECT"||tag==="EMBED"){ready();return;}' +
-      'if(sized(el)){ready();return;}}}' +
-      'try{var mo=new MutationObserver(scan);mo.observe(document.body,{childList:true,subtree:true});}catch(e){}' +
-      'window.addEventListener("load",function(){setTimeout(scan,150);});' +
-      'var s=document.createElement("script");' +
-      's.src=AD;s.async=true;s.referrerPolicy="no-referrer-when-downgrade";' +
-      'document.body.appendChild(s);' +
-      'timer=setInterval(scan,350);' +
-      '})();<\/script></body></html>';
+  function frameUrl(name, token) {
+    return 'ad-frame.html?z=' + encodeURIComponent(name) + '&t=' + encodeURIComponent(token);
+  }
+
+  function markReady(name, width, height) {
+    var state = states[name];
+    if (!state || state.cw) return;
+    if (state.timer) { clearTimeout(state.timer); state.timer = 0; }
+    state.cw = Math.max(1, Math.round(width || 300));
+    state.ch = Math.max(1, Math.round(height || 250));
+    if (state.slot) {
+      state.slot.classList.remove('pr-ad-empty');
+      state.slot.setAttribute('data-pr-ad-state', 'ready');
+    }
+    fit(name);
+  }
+
+  /* Measure the creative straight from the frame's own document. Works for
+     every zone, including the video player which builds its box itself. */
+  function measure(name) {
+    var state = states[name];
+    if (!state || !state.frame || state.cw) return;
+    var doc;
+    try { doc = state.frame.contentDocument; } catch (e) { return; }
+    if (!doc || !doc.body) return;
+    var kids = doc.body.children;
+    for (var i = 0; i < kids.length; i++) {
+      var el = kids[i];
+      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
+      var w = el.offsetWidth || 0;
+      var h = el.offsetHeight || 0;
+      if (w > 8 && h > 8) {
+        markReady(name, w, h);
+        return;
+      }
+    }
+  }
+
+  function fit(name) {
+    var state = states[name];
+    if (!state || !state.frame || !state.cw) return;
+    var limits = ZONES[name];
+    var slotW = state.slot.clientWidth || 300;
+    var maxW = limits.maxW ? Math.min(limits.maxW, slotW) : slotW;
+    if (maxW < 80) maxW = slotW;
+    var k = Math.min(maxW / state.cw, limits.maxH / state.ch, MAX_SCALE);
+    if (!isFinite(k) || k <= 0) k = 1;
+
+    state.scale = k;
+    state.stage.style.width = Math.round(state.cw * k) + 'px';
+    state.stage.style.height = Math.round(state.ch * k) + 'px';
+    state.frame.style.width = state.cw + 'px';
+    state.frame.style.height = state.ch + 'px';
+    state.frame.style.transform = 'scale(' + k + ')';
   }
 
   function destroy(name) {
@@ -58,7 +91,9 @@
     if (!state) return;
     states[name] = null;
     if (state.timer) clearTimeout(state.timer);
+    if (state.poll) clearInterval(state.poll);
     state.timer = 0;
+    state.poll = 0;
     state.frame = null;
     state.fallback = null;
     if (state.stage && state.stage.parentNode) state.stage.parentNode.removeChild(state.stage);
@@ -93,39 +128,48 @@
 
   function showFallback(name) {
     var state = states[name];
-    if (!state || state.fallback) return;
+    if (!state || state.fallback || state.cw) return;
     if (state.timer) { clearTimeout(state.timer); state.timer = 0; }
+    if (state.poll) { clearInterval(state.poll); state.poll = 0; }
     if (state.frame) {
-      try { state.frame.removeAttribute('srcdoc'); } catch (e) { /* ignore */ }
       if (state.frame.parentNode) state.frame.parentNode.removeChild(state.frame);
       state.frame = null;
     }
     state.fallback = fallbackBanner();
+    state.stage.style.width = '100%';
+    state.stage.style.height = '100%';
     state.stage.appendChild(state.fallback);
     if (state.slot) state.slot.setAttribute('data-pr-ad-state', 'fallback');
   }
 
   function mount(name, force) {
     var slot = document.querySelector('[data-pr-zone="' + name + '"]');
-    if (!slot || !SOURCES[name]) return;
+    if (!slot || !ZONES[name]) return;
     var current = states[name];
     if (!force && current && current.slot === slot && current.stage && current.stage.isConnected) return;
 
     destroy(name);
 
-    var token = 'pr-ad-' + (++seq);
+    var token = 'pr-ad-' + (++seq) + '-' + name;
     var stage = document.createElement('div');
     stage.className = 'pr-ad-stage';
+    /* Placeholder height while the creative loads, then the exact ad size. */
+    stage.style.width = '100%';
+    stage.style.height = '0px';
 
     var frame = document.createElement('iframe');
     frame.className = 'pr-ad-frame';
     frame.setAttribute('title', 'Advertisement');
     frame.setAttribute('scrolling', 'no');
-    /* Scripts + popups only: the creative can open a new tab on its own click,
-       but it can never navigate or read the Passport Room page. */
-    frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms');
+    frame.setAttribute('loading', 'eager');
+    /* Scripts, its own cookies and popups on a direct ad click - but no
+       allow-top-navigation, so it can never redirect Passport Room. */
+    frame.setAttribute(
+      'sandbox',
+      'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms'
+    );
     frame.referrerPolicy = 'no-referrer-when-downgrade';
-    frame.srcdoc = adDocument(SOURCES[name], token);
+    frame.src = frameUrl(name, token);
     stage.appendChild(frame);
 
     slot.appendChild(stage);
@@ -137,13 +181,21 @@
       frame: frame,
       fallback: null,
       token: token,
+      cw: 0,
+      ch: 0,
+      scale: 1,
       timer: 0
     };
     states[name] = state;
     slot.setAttribute('data-pr-ad-state', 'loading');
+    state.poll = setInterval(function () {
+      if (states[name] !== state) { clearInterval(state.poll); return; }
+      if (state.cw) { clearInterval(state.poll); return; }
+      measure(name);
+    }, 300);
     state.timer = setTimeout(function () {
       if (states[name] === state) showFallback(name);
-    }, READY_TIMEOUT);
+    }, name === 'proc' ? PROC_TIMEOUT : READY_TIMEOUT);
   }
 
   window.addEventListener('message', function (event) {
@@ -155,9 +207,15 @@
       if (!state || !state.frame) continue;
       if (state.token !== data.prAdReady) continue;
       if (event.source !== state.frame.contentWindow) continue;
-      if (state.timer) { clearTimeout(state.timer); state.timer = 0; }
-      if (state.slot) state.slot.setAttribute('data-pr-ad-state', 'ready');
+      markReady(name, data.width, data.height);
       return;
+    }
+  });
+
+  /* Keep the ad fitted when the window or the dialog is resized. */
+  window.addEventListener('resize', function () {
+    for (var name in states) {
+      if (Object.prototype.hasOwnProperty.call(states, name) && states[name]) fit(name);
     }
   });
 
@@ -191,7 +249,7 @@
     if (!modal) return;
     var sync = function () {
       if (modal.classList.contains('hidden')) destroy(zone);
-      else mount(zone);
+      else mount(zone, true);
     };
     if (window.MutationObserver) {
       new MutationObserver(sync).observe(modal, { attributes: true, attributeFilter: ['class'] });
