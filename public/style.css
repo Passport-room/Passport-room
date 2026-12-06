@@ -5464,3 +5464,142 @@ body.is-pro .pr-hta { display:none !important; }
 .pr-vast-play[hidden] {
   display: none;
 }
+
+/* ------------------------------------------------------------------
+   Contained ad slots: loading screen, single download box, sheet box
+   and the home banner. Each creative lives in its own sandboxed frame
+   that fills the slot, so the box is never half empty and never covers
+   the upload / download controls.
+   ------------------------------------------------------------------ */
+.pr-ad .pr-ad-stage {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0a0713;
+}
+.pr-ad .pr-ad-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border: 0;
+  background: #000;
+}
+/* Home banner keeps its slim banner shape. */
+.pr-ad-hero .pr-ad-stage {
+  height: 100px;
+}
+@media (max-width: 639px) {
+  .pr-ad-hero .pr-ad-stage {
+    height: 90px;
+  }
+}
+/* Loading screen: same 16:9 box the video zone used. */
+.pr-ad.pr-ad-proc > .pr-ad-stage {
+  max-width: 400px;
+  aspect-ratio: 16 / 9;
+}
+/* Download boxes: fill the whole slot, centered, no gaps. */
+.pr-ad.pr-ad-modal > .pr-ad-stage {
+  aspect-ratio: 16 / 9;
+}
+
+/* In-box banner shown when no creative arrives in ~3 seconds. */
+.pr-ad-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 14px;
+  box-sizing: border-box;
+  text-align: center;
+  color: #fff;
+  background: radial-gradient(120% 130% at 18% 8%, #3b1e6b 0%, #1b1330 48%, #0d1b33 100%);
+}
+.pr-ad-fallback-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.pr-ad-fallback-sub {
+  max-width: 34ch;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #d8cffb;
+}
+.pr-ad-fallback-cta {
+  margin-top: 4px;
+  padding: 5px 12px;
+  border: 1px solid rgba(216, 207, 251, 0.45);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+/* 5 second "preparing" state inside both download boxes. */
+.pr-download-preparing {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.pr-download-preparing[hidden] {
+  display: none !important;
+}
+.pr-prep-spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid oklch(1 0 0 / 0.16);
+  border-top-color: var(--download-icon-fg);
+  animation: prPrepSpin 0.9s linear infinite;
+}
+@keyframes prPrepSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.pr-prep-text {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--fg);
+}
+.pr-prep-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: oklch(1 0 0 / 0.14);
+}
+.pr-prep-bar > span {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--download-icon-fg), #a855f7);
+  transition: width 0.1s linear;
+}
+.pr-download-confirm[hidden] {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr-prep-spinner {
+    animation-duration: 2.6s;
+  }
+}
