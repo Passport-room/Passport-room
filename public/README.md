@@ -4,13 +4,18 @@ Extract the ZIP first. Deploy this folder with index.html and vercel.json at the
 Use Vercel framework preset Other, leave the build command empty, and set output directory to .
 No installation or build step is required.
 
-No advertising network is installed. Every ad container is an empty, labelled
-placeholder (class pr-ad-placeholder) that marks where a banner will be placed:
-  hero    - homepage, above the upload box (728x90 desktop / 320x50 mobile)
-  photodl - single-photo download dialog (300x250)
-  sheetdl - print-sheet download dialog (300x250)
-Banner code goes in ad-slots.js and ad-frame.html, in the marked AD CODE blocks.
-No ad scripts, verification tags or ads.txt are present.
+Advertising is served by Monetag. Four placements run, each in its own sandboxed frame
+(public/ad-frame.html, mounted by public/ad-slots.js): the home banner (zone 12426111),
+the loading-screen box (zone 12426111), the single-photo download box (zone 12426281) and
+the print-sheet download box (zone 12426317). Both download buttons hand the visitor to
+https://uplcm.com/4/12426340 after saving the file.
+Monetag site verification uses the meta tag
+  <meta name="monetag" content="3e73e908cb2c0ba0adc1b73f8c0dddcd" />
+in the head of every page. All previously added verification tags (including the old
+HilltopAds one) have been removed.
+
+After deployment, request verification in your Monetag account. Monetag decides
+approval; deployment to your Vercel account cannot be guaranteed by this archive.
 
 Visitor profile update — 19 October 2026
 The existing Firebase project passport-48389 is used; no private key is included.
@@ -24,9 +29,9 @@ Anonymous database writes are currently denied by the project's rules. This upda
 therefore does not promise a remotely stored activity log or change database rules.
 The old unauthenticated remote tracker startup has been disabled.
 Do not make the database publicly writable. Reviews retain their existing rules.
-Advertising placements are empty placeholders until a network is connected. The
-custom cookie notice is a plain "agree to our terms" notice, not a certified
-consent management platform; ad delivery terms will follow the chosen network.
+Advertising is now served by Monetag. The custom cookie notice is a plain
+"agree to our terms" notice, not a certified consent management platform; ad
+delivery terms are governed by Monetag.
 
 Admin panel update — 21 October 2026
 Added /admin (read-only; Firebase Email/Password sign-in + /admins/{uid} allowlist).
