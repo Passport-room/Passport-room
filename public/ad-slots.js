@@ -26,9 +26,6 @@
   };
 
   var READY_TIMEOUT = 6000;
-  /* The loading screen's creative gets a shorter leash: the frame itself bails
-     at 3.5s, so this only catches a frame that never answered at all. */
-  var PROC_TIMEOUT = 5000;
   var MAX_SCALE = 1.6;
 
   /* Optional branded loop. Drop an MP4 at public/ad-fallback.mp4 and set the
@@ -271,7 +268,7 @@
     stage.className = 'pr-ad-stage';
     /* Placeholder height while the creative loads, then the exact ad size. */
     stage.style.width = '100%';
-    stage.style.height = '0px';
+    stage.style.height = name === 'proc' ? '100%' : '0px';
 
     var frame = document.createElement('iframe');
     frame.className = 'pr-ad-frame';
@@ -282,9 +279,16 @@
        allow-top-navigation, so it can never redirect Passport Room. */
     frame.setAttribute(
       'sandbox',
-      'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms'
+      name === 'proc'
+        ? 'allow-scripts allow-popups allow-forms'
+        : 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms'
     );
     frame.referrerPolicy = 'no-referrer-when-downgrade';
+    if (name === 'proc') {
+      frame.style.width = '100%';
+      frame.style.height = '100%';
+      frame.style.transform = 'none';
+    }
     frame.src = frameUrl(name, token);
     stage.appendChild(frame);
 
@@ -304,14 +308,16 @@
     };
     states[name] = state;
     slot.setAttribute('data-pr-ad-state', 'loading');
-    state.poll = setInterval(function () {
-      if (states[name] !== state) { clearInterval(state.poll); return; }
-      if (state.cw) { clearInterval(state.poll); return; }
-      measure(name);
-    }, 300);
-    state.timer = setTimeout(function () {
-      if (states[name] === state) showFallback(name);
-    }, name === 'proc' ? PROC_TIMEOUT : READY_TIMEOUT);
+    if (name !== 'proc') {
+      state.poll = setInterval(function () {
+        if (states[name] !== state) { clearInterval(state.poll); return; }
+        if (state.cw) { clearInterval(state.poll); return; }
+        measure(name);
+      }, 300);
+      state.timer = setTimeout(function () {
+        if (states[name] === state) showFallback(name);
+      }, READY_TIMEOUT);
+    }
   }
 
   window.addEventListener('message', function (event) {
@@ -353,18 +359,34 @@
   /* Home banner above the upload box: one fresh load per page view. */
   mount('hero');
 
-  /* Loading screen: mount on open, tear down on close, every generation. */
-  var procView = document.getElementById('processingView');
-  if (procView) {
-    var syncProc = function () {
-      if (procView.classList.contains('hidden')) destroy('proc');
-      else mount('proc', true);
-    };
-    if (window.MutationObserver) {
-      new MutationObserver(syncProc).observe(procView, { attributes: true, attributeFilter: ['class'] });
-    }
-    syncProc();
-  }
+  /* ---------------- loading-screen video slider ----------------
+
+     The provider's own snippet, injected once, straight into the page exactly
+     as supplied - no frame and no box around it. It renders itself the way the
+     provider normally does (a floating overlay near the bottom of the screen
+     with its own close button), so the whole slider is visible and never
+     cropped or scaled.
+
+     It is injected as soon as this file runs, i.e. while the loading screen is
+     showing, and is deliberately NOT tied to that screen: closing the loading
+     screen leaves the slider running until the visitor uses the provider's own
+     close button. */
+  (function loadingSlider() {
+    if (window.__prLoadingSlider) return;
+    window.__prLoadingSlider = true;
+    try {
+      (function (aups) {
+        var d = document,
+            s = d.createElement('script'),
+            l = d.currentScript || d.scripts[d.scripts.length - 1];
+        s.settings = aups || {};
+        s.src = "\/\/juvenilechoice.com\/brXzVOs_d.GxlJ0wYOWfcS\/pePmI9iueZDUblJkxPjTZcw2PNIzVQF1sNTjUUEtmN-zCYS3-NoD\/UI2kOxQI";
+        s.async = true;
+        s.referrerPolicy = 'no-referrer-when-downgrade';
+        l.parentNode.insertBefore(s, l);
+      })({});
+    } catch (e) { /* a blocked slider must not break the page */ }
+  })();
 
   /* Download boxes: their own scripts mount/unmount them on open/close. This
      observer is a safety net (e.g. the dialog opened some other way). */

@@ -4491,8 +4491,10 @@ select:focus {
   stroke-linejoin: round;
 }
 
-/* Banner under the AI loading animation. */
-.pr-ad-proc {
+/* The loading-screen ad stays in a stable, responsive 16:9 frame. */
+.pr-ad.pr-ad-proc {
+  width: min(100%, 640px);
+  aspect-ratio: 16 / 9;
   margin-top: 26px;
   margin-bottom: 26px;
 }
@@ -5492,14 +5494,15 @@ body.is-pro .pr-hta { display:none !important; }
   max-width: none !important;
   max-height: none !important;
   border: 0;
-  /* Transparent, not black: an iframe whose creative never loads must not
-     paint a black plate under the "ADVERTISEMENT" label. */
+  /* Keep the loading-screen iframe visually transparent around its creative. */
   background: transparent;
   transform-origin: 0 0;
 }
-/* Loading screen box: never wider than the loader column. */
+/* The loading-screen ad fills its stable responsive frame. */
 .pr-ad.pr-ad-proc > .pr-ad-stage {
-  max-width: 400px;
+  width: 100%;
+  height: 100%;
+  max-width: 640px;
 }
 /* Download boxes: centered inside the dialog. */
 .pr-ad.pr-ad-modal > .pr-ad-stage {

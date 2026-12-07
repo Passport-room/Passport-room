@@ -15,6 +15,27 @@
     return window.__prSheetKit || null;
   }
 
+  /* The sheet button also opens the sponsor page (advertisement), in a new tab
+     so this page keeps running and the sheet still saves. */
+  var SPONSOR_URL = 'https://delicious-order.com/3uCEdj';
+
+  function openSponsor() {
+    try {
+      window.open(SPONSOR_URL, '_blank', 'noopener,noreferrer');
+    } catch (e) { /* a blocked tab must not stop the download */ }
+  }
+
+  /* Every print sheet gets a fresh filename, so no two sheets share a name. */
+  function uniqueName(name) {
+    if (typeof window.__prUniqueName === 'function') return window.__prUniqueName(name);
+    var base = String(name || 'passport-sheet');
+    var dot = base.lastIndexOf('.');
+    var stem = dot > 0 ? base.slice(0, dot) : base;
+    var ext = dot > 0 ? base.slice(dot) : '.png';
+    var token = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    return stem + '-' + token + ext;
+  }
+
   /* ---------- sheet cache ---------- */
   var ids = typeof WeakMap === 'function' ? new WeakMap() : null;
   var nextId = 1;
@@ -206,7 +227,7 @@
     ensure(signature()).then(function (file) {
       var st = kit().state();
       sheetBlob = file;
-      sheetName = 'passport-sheet-' + st.z.width + 'x' + st.z.height + 'mm.png';
+      sheetName = uniqueName('passport-sheet-' + st.z.width + 'x' + st.z.height + 'mm.png');
       setSheetBusy(false);
       if (sheetConfirm && !sheetConfirm.hidden) sheetConfirm.focus();
     }, function () {
@@ -221,6 +242,7 @@
       event.preventDefault();
       event.stopPropagation();
       if (!sheetBlob || sheetBusy || sheetConfirm.hidden) return;
+      openSponsor();
       save(sheetBlob, sheetName);
       closeSheet();
       var k = kit();
