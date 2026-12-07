@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Advertisement</title>
+<style>
+  /* Empty on purpose: no network is connected. The frame stays transparent
+     so a blank slot never paints a black rectangle under the label. */
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  body > div,
+  body > ins,
+  body > iframe,
+  body > img,
+  body > video {
+    display: block;
+    margin: 0 auto;
+    flex: 0 0 auto;
+  }
+  body img,
+  body video,
+  body canvas {
+    border: 0;
+    max-width: 100%;
+  }
+</style>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+
+  var params = new URLSearchParams(window.location.search);
+  var zone = params.get('z') || 'hero';
+
+  /* ==================================================================
+     AD CODE — paste the ad network snippet for each zone here.
+
+     Zones and recommended sizes (Adsterra):
+       hero    728x90 desktop / 320x50 mobile
+       photodl 300x250
+       sheetdl 300x250
+
+     Adsterra banners use document.write, so insert the invoke.js snippet
+     into this document (not the parent page). Keep one snippet per zone.
+     ================================================================== */
+  var AD_CODE = {
+    hero: '',
+    photodl: '',
+    sheetdl: ''
+  };
+
+  if (AD_CODE[zone]) {
+    var s = document.createElement('script');
+    s.text = AD_CODE[zone];
+    document.body.appendChild(s);
+  }
+})();
+</script>
+</body>
+</html>
