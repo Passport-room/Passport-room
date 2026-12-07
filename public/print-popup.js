@@ -11,9 +11,6 @@
 (function () {
   'use strict';
 
-  /* The sheet download button hands the visitor to the ad link, as requested. */
-  var AD_URL = 'https://uplcm.com/4/12426340';
-
   function kit() {
     return window.__prSheetKit || null;
   }
@@ -228,8 +225,6 @@
       closeSheet();
       var k = kit();
       if (k && k.closeEditor) { try { k.closeEditor(); } catch (e) {} }
-      /* Hand the visitor to the ad link; it moves on and saves the sheet itself. */
-      setTimeout(function () { window.location.href = AD_URL; }, 300);
     });
   }
   if (sheetClose) sheetClose.addEventListener('click', closeSheet);
