@@ -36,25 +36,6 @@
   var states = {};
   var seq = 0;
 
-  /* Ads may use cookies, so they wait for the visitor's consent. Until then
-     the zones stay hidden and the requested mount is queued. */
-  var CONSENT_KEY = 'pr_cookie_consent';
-  var pending = {};
-
-  function adsAllowed() {
-    try { return localStorage.getItem(CONSENT_KEY) === 'accepted'; } catch (e) { return false; }
-  }
-
-  window.addEventListener('pr:consent', function (event) {
-    if (!event.detail || event.detail !== 'accepted') return;
-    var names = [];
-    for (var name in pending) {
-      if (Object.prototype.hasOwnProperty.call(pending, name)) names.push(name);
-    }
-    pending = {};
-    for (var i = 0; i < names.length; i++) mount(names[i], true);
-  });
-
   function frameUrl(name, token) {
     return 'ad-frame.html?z=' + encodeURIComponent(name) + '&t=' + encodeURIComponent(token);
   }
@@ -277,11 +258,6 @@
   function mount(name, force) {
     var slot = document.querySelector('[data-pr-zone="' + name + '"]');
     if (!slot || !ZONES[name]) return;
-    if (!adsAllowed()) {
-      pending[name] = true;
-      slot.classList.add('pr-ad-empty');
-      return;
-    }
     var current = states[name];
     if (!force && current && current.slot === slot && current.stage && current.stage.isConnected) return;
 
@@ -383,8 +359,34 @@
   /* Home banner above the upload box: one fresh load per page view. */
   mount('hero');
 
-  /* The loading-screen advertisement is the exact supplied snippet in
-     index.html. It is injected there once and is never mounted again here. */
+  /* ---------------- loading-screen video slider ----------------
+
+     The provider's own snippet, injected once, straight into the page exactly
+     as supplied - no frame and no box around it. It renders itself the way the
+     provider normally does (a floating overlay near the bottom of the screen
+     with its own close button), so the whole slider is visible and never
+     cropped or scaled.
+
+     It is injected as soon as this file runs, i.e. while the loading screen is
+     showing, and is deliberately NOT tied to that screen: closing the loading
+     screen leaves the slider running until the visitor uses the provider's own
+     close button. */
+  (function loadingSlider() {
+    if (window.__prLoadingSlider) return;
+    window.__prLoadingSlider = true;
+    try {
+      (function (aups) {
+        var d = document,
+            s = d.createElement('script'),
+            l = d.currentScript || d.scripts[d.scripts.length - 1];
+        s.settings = aups || {};
+        s.src = "\/\/juvenilechoice.com\/brXzVOs_d.GxlJ0wYOWfcS\/pePmI9iueZDUblJkxPjTZcw2PNIzVQF1sNTjUUEtmN-zCYS3-NoD\/UI2kOxQI";
+        s.async = true;
+        s.referrerPolicy = 'no-referrer-when-downgrade';
+        l.parentNode.insertBefore(s, l);
+      })({});
+    } catch (e) { /* a blocked slider must not break the page */ }
+  })();
 
   /* Download boxes: their own scripts mount/unmount them on open/close. This
      observer is a safety net (e.g. the dialog opened some other way). */
