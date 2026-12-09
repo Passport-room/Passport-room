@@ -18,7 +18,7 @@ The existing Firebase project passport-48389 is used; no private key is included
 Accepting cookies starts Firebase Anonymous Authentication. The top-bar profile
 shows the real Firebase UID and a random display name. The Firebase SDK stores
 and renews the browser session; local visitor counts/dates are not sent to a database.
-The banner has one OK button: clicking it agrees to the terms and privacy policy and starts authentication.
+The site shows no cookie banner: continuing to use it, as the upload-card notice states, starts authentication.
 Firebase accounts already created remain in Firebase until the operator deletes them.
 Anonymous accounts can be reviewed in Firebase Console → Authentication → Users.
 Anonymous database writes are currently denied by the project's rules. This update
@@ -45,7 +45,7 @@ Update - 24 October 2026 (tracking fix)
 2. Review names: both review forms no longer ask for a name. The name comes from
    the visitor profile, and profile names are now words only (no numbers).
    Existing stored profiles are upgraded automatically on next visit.
-3. The "free forever" notice now appears 1.5 seconds after the cookie box.
+3. A small static "Free Forever" pill sits at the top of the upload card; the large notice is removed.
 4. Admin panel "Sync public stats" now writes each /stats child separately
    (the rules grant admin writes per child).
 

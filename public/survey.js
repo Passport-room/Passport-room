@@ -1,4 +1,4 @@
-/* "Free forever" notice after cookie accept (1.5 s gap) + one-time post-creation survey (saved to Firebase). */
+/* One-time post-creation survey (saved to Firebase). */
 import { idToken, clearToken } from '/auth-token.js';
 const DB = 'https://passport-48389-default-rtdb.firebaseio.com';
 const DONE = 'pr_survey_done_v1';
@@ -20,13 +20,6 @@ function profileName() {
 
 window.addEventListener('pr:accepted', () => {
   idToken().catch(() => {}); // sign in early so a later submit has no auth wait
-  const n = $('prFreeNotice'); if (!n) return;
-  // Small pause after the cookie box before the notice appears.
-  setTimeout(() => {
-    if (!n.classList.contains('hidden')) return;
-    n.classList.remove('hidden'); lock(true);
-    $('prFreeNoticeOk').onclick = () => { n.classList.add('hidden'); lock(false); };
-  }, 1500);
 });
 
 // The token is cached, so a send is one request. On an auth rejection the
