@@ -1,106 +1,46 @@
-/* Passport Room cookie notice
+/* Passport Room consent state
  *
- * A single "OK" button records the visitor's agreement with our terms and
- * policies. Accepting is the only choice the banner offers, so the previous
- * "Reject all" path (which never worked reliably) is gone.
- *   ok -> Firebase anonymous visitor identity allowed to start; the decision is
- *         remembered so the banner does not appear again.
- * The footer "Cookie settings" link reopens the notice, so the text and the
- * current choice stay visible at any time.
+ * There is no cookie banner and no "Cookie settings" button. The home page
+ * shows a short legal notice under the upload card: "By continuing, you agree
+ * to our Terms of Service and acknowledge our Privacy Policy." Continued use
+ * of the site after that notice is the consent action.
+ *
+ * Essential storage always runs. Optional visitor identity (Firebase
+ * anonymous authentication), visitor statistics and advertising start only
+ * after this file dispatches "pr:consent" with "accepted". That happens on
+ * the first deliberate interaction (tap, click or key press) or at once when
+ * a choice was saved earlier. Nothing optional starts before that.
  */
 (function () {
   var KEY = "pr_cookie_consent";
+  var done = false;
+
   function get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
 
   function apply(v) {
+    if (done) return;
+    done = true;
     window.dispatchEvent(new CustomEvent("pr:consent", { detail: v }));
-    if (v === "accepted") window.dispatchEvent(new CustomEvent("pr:accepted"));
-    else window.dispatchEvent(new CustomEvent("pr:rejected"));
+    window.dispatchEvent(new CustomEvent(v === "accepted" ? "pr:accepted" : "pr:rejected"));
   }
 
-  var css = [
-    "#prCookie{position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;max-width:560px;margin:0 auto;",
-    "background:linear-gradient(150deg,rgba(126,82,208,0.3),rgba(46,24,84,0.78));",
-    "backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);",
-    "border:1px solid rgba(196,165,255,0.25);color:#f1ecff;border-radius:18px;padding:16px 18px;",
-    "box-shadow:inset 0 1px 0 rgba(240,228,255,0.14),0 10px 30px rgba(0,0,0,.35);",
-    "font:14px/1.5 Inter,system-ui,sans-serif}",
-    "#prCookie h2{margin:0 0 8px;font:700 15px/1.35 Inter,system-ui,sans-serif;color:#f6f2ff}",
-    "#prCookie p{margin:0 0 12px}",
-    "#prCookie a{color:#c4b5fd;text-decoration:underline}",
-    "#prCookie .prCookieActions{display:flex;gap:10px;flex-wrap:wrap}",
-    "#prCookie .prCookieBtn{flex:0 1 auto;min-width:120px;border-radius:12px;padding:11px 22px;font:600 14px Inter,system-ui,sans-serif;",
-    "cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease}",
-    "#prCookie .prCookieBtn:active{transform:translateY(1px)}",
-    "#prCookie .prCookieBtn:focus-visible{outline:2px solid #d8c7ff;outline-offset:2px}",
-    "#prCookie .prCookieAccept{border:1px solid transparent;color:#fff;",
-    "background:linear-gradient(150deg,#7c3aed,#a855f7 55%,#c084fc);",
-    "box-shadow:inset 0 1px 0 rgba(250,245,255,0.4),0 10px 30px -10px rgba(147,51,234,0.65)}",
-    "#prCookie .prCookieAccept:hover{background:linear-gradient(150deg,#8b5cf6,#b06cf8 55%,#c98dfd)}",
-    "#prCookie .prCookieNote{margin:12px 0 0;color:#d5cbe9;font-size:12px}",
-    "@media (max-width:460px){#prCookie .prCookieActions{flex-direction:column}#prCookie .prCookieBtn{flex:1 1 auto;width:100%}}",
-    ".prCookieLink{display:inline-block;margin-top:10px;background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}",
-  ].join("");
-
-  function hide() {
-    var el = document.getElementById("prCookie");
-    if (el) el.remove();
-  }
-
-  function decide() {
+  function accept() {
+    if (done) return;
     set("accepted");
     apply("accepted");
-    hide();
-  }
-
-  function show() {
-    if (document.getElementById("prCookie")) return;
-    var choice = get();
-    var d = document.createElement("div");
-    d.id = "prCookie";
-    d.setAttribute("role", "dialog");
-    d.setAttribute("aria-modal", "false");
-    d.setAttribute("aria-labelledby", "prCookieTitle");
-    d.setAttribute("aria-describedby", "prCookieText");
-    d.innerHTML =
-      '<h2 id="prCookieTitle">Cookies and ads</h2>' +
-      '<p id="prCookieText">We use essential storage to keep the site working and to remember this choice. ' +
-      "By clicking <strong>OK</strong> you agree with all our " +
-      '<a href="/terms-of-service">Terms of Service</a> and ' +
-      '<a href="/privacy-policy">Privacy Policy</a>' +
-      ". Firebase may assign a persistent visitor ID to recognise this browser; a random name and visit counts stay on your device. " +
-      "Our advertising partner may use cookies to show ads. Your photos never leave your device.</p>" +
-      '<div class="prCookieActions">' +
-      '<button class="prCookieBtn prCookieAccept" type="button">OK</button>' +
-      "</div>" +
-      (choice
-        ? '<p class="prCookieNote">You already agreed to our terms and policies. Clicking OK confirms it again.</p>'
-        : "");
-    d.querySelector(".prCookieAccept").onclick = decide;
-    document.body.appendChild(d);
-    var first = d.querySelector(".prCookieAccept");
-    if (first) first.focus();
   }
 
   function init() {
-    var st = document.createElement("style");
-    st.textContent = css;
-    document.head.appendChild(st);
+    if (get() === "accepted") { apply("accepted"); return; }
 
-    // Append under the copyright line, as the footer designs place it.
-    var foot = document.querySelector(".pgFooter, .siteFooter") || document.querySelector(".pgFooter nav");
-    if (foot) {
-      var l = document.createElement("button");
-      l.type = "button";
-      l.className = "prCookieLink";
-      l.textContent = "Cookie settings";
-      l.onclick = show;
-      foot.appendChild(l);
+    /* The notice is visible; the first real interaction counts as continuing. */
+    var events = ["pointerdown", "touchend", "keydown"];
+    function first() {
+      events.forEach(function (name) { document.removeEventListener(name, first, true); });
+      accept();
     }
-
-    if (!get()) show();
-    else apply("accepted");
+    events.forEach(function (name) { document.addEventListener(name, first, true); });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

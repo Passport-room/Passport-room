@@ -51,7 +51,7 @@
       href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=20261204" />
+    <link rel="stylesheet" href="style.css?v=20261209" />
     <link rel="stylesheet" href="liquid-glass.css?v=20261126" />
     <script type="application/ld+json">
       {
@@ -378,6 +378,7 @@
               hidden
             />
             <div class="dropInner">
+              <span class="freeForeverPill" onclick="event.stopPropagation()" aria-label="Passport Room is free forever">✦ Free Forever</span>
               <div class="trustedLine">
                 <span class="trustedCheck" aria-hidden="true">
                   <svg viewBox="0 0 20 20" fill="none">
@@ -406,8 +407,13 @@
               <button id="pickBtn" class="btn primary">Choose photo</button>
             </div>
           </div>
-          <!-- Kept outside #drop so this link never opens the image picker. -->
-          
+          <!-- Kept outside #drop so these links never open the image picker. -->
+          <p class="uploadLegal">
+            By continuing, you agree to our
+            <a href="/terms-of-service">Terms of Service</a> and acknowledge our
+            <a href="/privacy-policy">Privacy Policy</a>.
+          </p>
+
           <div id="uploadError" class="err hidden"></div>
 
           <!-- Community reviews -->
@@ -1357,7 +1363,7 @@
               <div id="visitorProfile" aria-live="polite">
                 <strong id="visitorName">Guest</strong>
                 <div class="profileSubText">User ID: <span id="visitorUid" style="overflow-wrap:anywhere">Not assigned</span></div>
-                <div id="visitorStatus" class="profileSubText">Visitor tracking is off until you accept cookies.</div>
+                <div id="visitorStatus" class="profileSubText">Visitor tracking starts after you continue.</div>
               </div>
               <div class="profileNameRow localProfileUi" aria-hidden="true">
                 <input
@@ -1666,7 +1672,7 @@
 
             <h3>4. Optional Accounts</h3>
             <p>
-              The free tools do not require registration. With cookie consent, Firebase Anonymous Authentication assigns a persistent visitor ID, shown in your profile, to recognise return visits. Photos are unlimited and no payments are taken. See the full <a href="/terms-of-service">Terms of Service</a>.
+              The free tools do not require registration. When you continue past the legal notice, Firebase Anonymous Authentication assigns a persistent visitor ID, shown in your profile, to recognise return visits. Photos are unlimited and no payments are taken. See the full <a href="/terms-of-service">Terms of Service</a>.
             </p>
 
             <h3>5. Government Compliance Disclaimer</h3>
@@ -1718,7 +1724,7 @@
 
             <h3>2. Local Storage &amp; Cookies</h3>
             <p>
-              Browser storage remembers your preferences and optional saved photo history. If you accept cookies, Firebase Anonymous Authentication stores a visitor session to recognise this browser. A random display name, visit count and dates stay in your browser; Firebase receives authentication requests and holds the visitor account. Our advertising partner HilltopAds may use advertising cookies. Clicking OK in the cookie notice is what starts this visitor tracking.
+              Browser storage remembers your preferences and optional saved photo history. After you continue past the legal notice, Firebase Anonymous Authentication stores a visitor session to recognise this browser. A random display name, visit count and dates stay in your browser; Firebase receives authentication requests and holds the visitor account. Our advertising partner HilltopAds may use advertising cookies. That continued use is what starts this visitor tracking.
               See our <a href="/privacy-policy">privacy policy</a> for how visitor data and advertising are handled.
             </p>
 
@@ -2374,20 +2380,6 @@
     <script src="countries.js?v=20261108" defer></script>
     <script src="country-picker.js?v=20261108" defer></script>
   
-    <!-- "Free forever" notice (shown after Accept all) -->
-    <div id="prFreeNotice" class="prFreeBanner hidden" role="dialog" aria-modal="true" aria-labelledby="prFreeTitle">
-      <div class="prFreeCard">
-        <div class="prFreeBadge"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></div>
-        <h2 id="prFreeTitle" class="prFreeTitle">Passport Room is <span class="grad">free forever</span></h2>
-        <ul class="prFreeList">
-          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span><strong>Unlimited free photos</strong> — passport, visa &amp; print sheets</span></li>
-          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span><strong>Device-only privacy</strong> — your photos never leave your device</span></li>
-          <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M4.9 4.9l14.2 14.2"/></svg><span><strong>No paywalls</strong> — no sign-up, no payment, no limits</span></li>
-        </ul>
-        <button id="prFreeNoticeOk" type="button" class="btn primary prFreeBtn">Got it</button>
-      </div>
-    </div>
-
     <!-- Post-creation survey (once only) -->
     <div id="prSurvey" class="prFreeBanner hidden" role="dialog" aria-modal="true" aria-labelledby="prSurveyTitle">
       <div class="prFreeCard prSurveyCard">
@@ -2419,9 +2411,65 @@
       </div>
     </div>
 
-<script src="/cookie-consent.js?v=20261129" defer></script>
+<script src="/cookie-consent.js?v=20261209" defer></script>
 <script type="module" src="/visitor-profile.js?v=20261024"></script>
-<script type="module" src="/survey.js?v=20261102"></script>
+<script type="module" src="/survey.js?v=20261209"></script>
     <script src="/nav-active.js?v=20261118" defer></script>
+
+    <!-- Loading-screen advertisement: the exact supplied snippet, injected once,
+         only after consent, and shown only while the loading view is active. -->
+    <div id="prLoadingAd" class="prLoadingAd" aria-label="Advertisement">
+      <div class="pr-ad-label">Advertisement</div>
+      <script type="text/plain" id="prLoadingAdCode">
+(function(gxj){
+var d = document,
+    s = d.createElement('script'),
+    l = d.currentScript || d.scripts[d.scripts.length - 1];
+s.settings = gxj || {};
+s.src = "//juvenilechoice.com/bgXcVXs.djGelV0qYpW/cm/oedmh9auIZMUwlskSPGTTc/3yMLDKcAwQNCzVcltaNjz/cmwwNOz/A/4QMpQ-";
+s.async = true;
+s.referrerPolicy = 'no-referrer-when-downgrade';
+l.parentNode.insertBefore(s, l);
+})({})
+      </script>
+      <script>
+        (function () {
+          var box = document.getElementById('prLoadingAd');
+          var view = document.getElementById('processingView');
+          var code = document.getElementById('prLoadingAdCode');
+          if (!box || !view || !code) return;
+
+          /* One injection per page load, and only after consent. */
+          function load() {
+            if (box.getAttribute('data-ad-loaded') === '1') return;
+            box.setAttribute('data-ad-loaded', '1');
+            var s = document.createElement('script');
+            s.text = code.textContent;
+            box.appendChild(s);
+          }
+
+          window.addEventListener('pr:consent', function (event) {
+            if (event.detail === 'accepted') load();
+          });
+          try {
+            if (localStorage.getItem('pr_cookie_consent') === 'accepted') load();
+          } catch (e) { /* storage blocked: wait for the consent event */ }
+
+          /* Show the ad only inside the loading experience. */
+          var sync = function () { box.classList.toggle('on', !view.classList.contains('hidden')); };
+          if (window.MutationObserver) {
+            new MutationObserver(sync).observe(view, { attributes: true, attributeFilter: ['class'] });
+          }
+          sync();
+
+          /* A blocked or failed ad request must never disturb the page. */
+          window.addEventListener('error', function (event) {
+            var el = event.target;
+            if (!el || el.tagName !== 'SCRIPT' || String(el.src).indexOf('juvenilechoice.com') === -1) return;
+            box.hidden = true;
+          }, true);
+        })();
+      </script>
+    </div>
   </body>
 </html>

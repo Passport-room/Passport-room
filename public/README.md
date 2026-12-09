@@ -25,9 +25,10 @@ Anonymous database writes are currently denied by the project's rules. This upda
 therefore does not promise a remotely stored activity log or change database rules.
 The old unauthenticated remote tracker startup has been disabled.
 Do not make the database publicly writable. Reviews retain their existing rules.
-Advertising is now served by HilltopAds. The custom cookie notice is a plain
-"agree to our terms" notice, not a certified consent management platform; ad
-delivery terms are governed by HilltopAds.
+Advertising is now served by HilltopAds. There is no cookie banner or "Cookie
+Settings" button: the home page shows a legal notice under the upload card, and
+continued use after that notice is the consent action. Optional visitor tracking
+and ads wait for that consent. Ad delivery terms are governed by HilltopAds.
 
 Admin panel update — 21 October 2026
 Added /admin (read-only; Firebase Email/Password sign-in + /admins/{uid} allowlist).
@@ -45,7 +46,8 @@ Update - 24 October 2026 (tracking fix)
 2. Review names: both review forms no longer ask for a name. The name comes from
    the visitor profile, and profile names are now words only (no numbers).
    Existing stored profiles are upgraded automatically on next visit.
-3. The "free forever" notice now appears 1.5 seconds after the cookie box.
+3. The large "free forever" popup and the cookie box are gone. A small static
+   "Free Forever" pill sits at the top of the upload card.
 4. Admin panel "Sync public stats" now writes each /stats child separately
    (the rules grant admin writes per child).
 

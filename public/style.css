@@ -4451,6 +4451,49 @@ select:focus {
   margin-bottom: 12px;
 }
 
+/* Small, static "Free Forever" label at the top of the upload card. */
+.freeForeverPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 auto 10px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #3a2100;
+  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.45),
+    0 4px 12px oklch(0.75 0.16 70 / 0.28);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Legal notice under the upload card. */
+.uploadLegal {
+  max-width: 46ch;
+  margin: 14px auto 0;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.uploadLegal a {
+  color: #c4b5fd;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.uploadLegal a:hover {
+  color: #e9d5ff;
+}
+
 .trustedLine {
   margin: 0 auto 4px;
   display: inline-flex;
@@ -4489,6 +4532,58 @@ select:focus {
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* Loading-screen advertisement: the exact supplied snippet, contained at the
+   bottom of the screen. It is shown only while the loading view is active,
+   so it never covers the progress rings or page controls. */
+.prLoadingAd {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  max-height: 42dvh;
+  overflow: hidden;
+  padding: 0 8px env(safe-area-inset-bottom, 0px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.prLoadingAd.on {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.prLoadingAd[hidden] {
+  display: none !important;
+}
+
+.prLoadingAd .pr-ad-label {
+  margin: 0 0 2px;
+  font-size: 9px;
+}
+
+.prLoadingAd img,
+.prLoadingAd iframe,
+.prLoadingAd ins,
+.prLoadingAd video,
+.prLoadingAd > div:not(.pr-ad-label),
+.prLoadingAd > a {
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+  .prLoadingAd {
+    max-height: 34dvh;
+  }
 }
 
 /* The loading-screen ad stays in a stable, responsive 16:9 frame. */
