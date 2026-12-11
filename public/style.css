@@ -5588,13 +5588,22 @@ body.is-pro .pr-hta { display:none !important; }
   color: #fff;
 }
 
-/* 5 second "preparing" state inside both download boxes. */
+/* Preparing state inside both download boxes: same purple box as the button. */
 .pr-download-preparing {
-  margin-top: 18px;
+  margin-top: 20px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  min-height: 52px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--brand-gradient);
+  color: #fff;
+  box-shadow: var(--neon-glow);
+  font-weight: 700;
+  font-size: 15px;
 }
 .pr-download-preparing[hidden] {
   display: none !important;
@@ -5614,11 +5623,19 @@ body.is-pro .pr-hta { display:none !important; }
 }
 .pr-prep-text {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   line-height: 1.4;
   text-align: center;
-  color: var(--fg);
+  color: #fff;
+  animation: prPrepDrift 1.6s ease-in-out infinite;
+}
+@keyframes prPrepDrift {
+  0%   { transform: translate(0, 0);     opacity: 1; }
+  25%  { transform: translate(-8px, -2px); opacity: 0.75; }
+  50%  { transform: translate(0, -4px);  opacity: 1; }
+  75%  { transform: translate(8px, -2px);  opacity: 0.75; }
+  100% { transform: translate(0, 0);     opacity: 1; }
 }
 .pr-prep-bar {
   width: 100%;
