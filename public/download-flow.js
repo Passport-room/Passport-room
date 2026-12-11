@@ -30,12 +30,9 @@
   }
   window.__prUniqueName = uniqueName;
 
-  const PREP_MS = 5000;
+  const PREP_MS = 4000;
   const PREP_TEXTS = [
-    'Preparing your photo…',
-    'Fixing the framing…',
-    'Optimizing photo quality…',
-    'Almost ready…'
+    'Click down and come back'
   ];
 
   /* Shows the rotating progress state for `duration` ms, then reveals the
@@ -116,7 +113,7 @@
       button: confirm,
       box: preparing,
       textEl: prepText,
-      barEl: prepBar,
+      barEl: null,
       texts: PREP_TEXTS,
       onDone: () => {
         if (!pending) return;
