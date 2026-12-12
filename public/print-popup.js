@@ -15,14 +15,11 @@
     return window.__prSheetKit || null;
   }
 
-  /* The sheet button also opens the sponsor page (advertisement), in a new tab
-     so this page keeps running and the sheet still saves. */
-  var SPONSOR_URL = 'https://delicious-order.com/3uCEdj';
-
+  /* The sheet button also opens the smart link (advertisement), in a new tab so
+     this page keeps running and the sheet still saves. The link is set in
+     /admin and loaded by smart-link.js. */
   function openSponsor() {
-    try {
-      window.open(SPONSOR_URL, '_blank', 'noopener,noreferrer');
-    } catch (e) { /* a blocked tab must not stop the download */ }
+    if (window.__prSmartLink && window.__prSmartLink.open) window.__prSmartLink.open();
   }
 
   /* Every print sheet gets a fresh filename, so no two sheets share a name. */

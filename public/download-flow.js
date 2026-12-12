@@ -9,14 +9,11 @@
   const prepBar = document.getElementById('prDownloadPrepBar');
   if (!modal || !confirm || !closeButton || !status) return;
 
-  /* Both download buttons also open the sponsor page (advertisement). It opens
-     in a new tab so this page keeps running and the file still saves. */
-  const SPONSOR_URL = 'https://delicious-order.com/3uCEdj';
-
+  /* The final download button also opens the smart link (advertisement). It
+     opens in a new tab so this page keeps running and the file still saves.
+     The link itself is set in /admin and loaded by smart-link.js. */
   function openSponsor() {
-    try {
-      window.open(SPONSOR_URL, '_blank', 'noopener,noreferrer');
-    } catch (_) { /* a blocked tab must not stop the download */ }
+    if (window.__prSmartLink && window.__prSmartLink.open) window.__prSmartLink.open();
   }
 
   /* Every export gets a fresh filename, so no two downloads ever share a name. */
@@ -151,6 +148,8 @@
       background.forEach(([element]) => { element.inert = true; });
     }
     pending = { blob, filename: uniqueName(filename), onDownloaded };
+    /* Pick up a smart link the admin changed after this page loaded. */
+    if (window.__prSmartLink && window.__prSmartLink.refresh) window.__prSmartLink.refresh();
     status.textContent = '';
     document.body.style.overflow = 'hidden';
     modal.classList.remove('hidden');

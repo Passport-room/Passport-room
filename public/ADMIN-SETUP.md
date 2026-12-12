@@ -43,7 +43,15 @@ The public visitors page (/stats) and the admin dashboard (/admin) now display t
 - Deleting requires confirmation and issues a Firebase `DELETE` to `/reviews/{reviewId}.json`. This permanently removes that record. It does not create a public deletion label, placeholder, or message; the review simply disappears from the public list.
 - Public replies appear immediately below their review. Longer replies show a small arrow control to expand or collapse the text.
 
-## 4. Deploy
+## 4. Download offer link (AdBlueMedia)
+- The advertisement that opens when a visitor taps the final photo download button or the print sheet button now comes from AdBlueMedia.
+- Add these two environment variables in Vercel → Project → Settings → Environment Variables, then redeploy:
+  - `ADBLUEMEDIA_USER_ID` = your AdBlueMedia user ID
+  - `ADBLUEMEDIA_API_KEY` = your AdBlueMedia Offers API key
+- The site picks the highest payout offer for the visitor's country and device. When there is no offer (no key, API failure, or no offer for that visitor), it opens this smart link instead: `https://one.hoprly.com/s?p=o0J7HgE7kg6Aucj&s1=SUBID1HERE&s2=SUBID2HERE`.
+- The API key stays on the server. It is never sent to the browser.
+
+## 5. Deploy
 Vercel deployment remains completely unchanged:
 - Framework: Other
 - Build Command: (empty)
