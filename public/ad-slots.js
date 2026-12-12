@@ -359,34 +359,14 @@
   /* Home banner above the upload box: one fresh load per page view. */
   mount('hero');
 
-  /* ---------------- loading-screen video slider ----------------
+  /* ---------------- loading screen ----------------
 
-     The provider's own snippet, injected once, straight into the page exactly
-     as supplied - no frame and no box around it. It renders itself the way the
-     provider normally does (a floating overlay near the bottom of the screen
-     with its own close button), so the whole slider is visible and never
-     cropped or scaled.
-
-     It is injected as soon as this file runs, i.e. while the loading screen is
-     showing, and is deliberately NOT tied to that screen: closing the loading
-     screen leaves the slider running until the visitor uses the provider's own
-     close button. */
-  (function loadingSlider() {
-    if (window.__prLoadingSlider) return;
-    window.__prLoadingSlider = true;
-    try {
-      (function (aups) {
-        var d = document,
-            s = d.createElement('script'),
-            l = d.currentScript || d.scripts[d.scripts.length - 1];
-        s.settings = aups || {};
-        s.src = "\/\/juvenilechoice.com\/brXzVOs_d.GxlJ0wYOWfcS\/pePmI9iueZDUblJkxPjTZcw2PNIzVQF1sNTjUUEtmN-zCYS3-NoD\/UI2kOxQI";
-        s.async = true;
-        s.referrerPolicy = 'no-referrer-when-downgrade';
-        l.parentNode.insertBefore(s, l);
-      })({});
-    } catch (e) { /* a blocked slider must not break the page */ }
-  })();
+     The network's loading-slider snippet used to be injected straight into this
+     page. Third-party code in the top document can listen to every click here
+     and open an ad site even when the visitor clicked nothing but the upload
+     box. That injection is gone: every creative now loads only inside the
+     sandboxed ad-frame.html, which has no allow-top-navigation, so no ad can
+     ever move this page. */
 
   /* Download boxes: their own scripts mount/unmount them on open/close. This
      observer is a safety net (e.g. the dialog opened some other way). */

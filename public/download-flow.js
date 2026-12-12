@@ -30,71 +30,67 @@
   }
   window.__prUniqueName = uniqueName;
 
+  const PREP_MS = 5000;
   const PREP_TEXTS = [
-    'Click down and come back'
+    'Preparing your photo…',
+    'Fixing the framing…',
+    'Optimizing photo quality…',
+    'Almost ready…'
   ];
 
-  /* Shows the preparing state for a few seconds, then reveals the button.
-     Starts at 7 seconds. If the visitor clicks anywhere while preparing,
-     the wait is shortened to 2 seconds. No countdown is shown. */
+  /* Shows the rotating progress state for `duration` ms, then reveals the
+     button. Never tells the visitor how long they have to wait. */
   function createPrepare(options) {
     const button = options.button;
     const box = options.box;
     const textEl = options.textEl;
     const barEl = options.barEl;
     const texts = options.texts && options.texts.length ? options.texts : PREP_TEXTS;
-    const state = { cancelled: false, timer: 0, started: 0, duration: 0 };
-
-    let duration = 7000;
-    if (options.duration) duration = options.duration;
+    const duration = options.duration || PREP_MS;
+    const state = { cancelled: false, timer: 0 };
+    let rotate = 0;
+    let progress = 0;
 
     if (box) box.hidden = false;
     if (button) { button.hidden = true; button.disabled = true; }
     if (textEl) textEl.textContent = texts[0];
     if (barEl) barEl.style.width = '0%';
 
-    function finish() {
-      if (state.cancelled) return;
-      state.cancelled = true;
-      clearTimeout(state.timer);
-      document.removeEventListener('click', clickShorten, true);
-      if (barEl) barEl.style.width = '100%';
-      if (box) box.hidden = true;
-      if (button) { button.hidden = false; button.disabled = false; }
-      if (options.onDone) options.onDone();
-    }
+    const started = Date.now();
+    let index = 0;
+    rotate = setInterval(() => {
+      index = Math.min(texts.length - 1, index + 1);
+      if (textEl) textEl.textContent = texts[index];
+    }, Math.floor(duration / texts.length));
 
-    function schedule(ms) {
-      clearTimeout(state.timer);
-      state.started = Date.now();
-      state.duration = ms;
-      state.timer = setTimeout(function () {
-        if (state.cancelled) return;
-        // Re-check cancelled flag set by finish path handled above.
-        finish();
-      }, ms);
-    }
+    progress = setInterval(() => {
+      const pct = Math.min(100, Math.round(((Date.now() - started) / duration) * 100));
+      if (barEl) barEl.style.width = pct + '%';
+    }, 80);
 
-    // Shorten to 2s if the visitor clicks anywhere during preparing.
-    function clickShorten() {
-      if (state.cancelled) return;
-      const remaining = state.started + state.duration - Date.now();
-      if (remaining > 2000) {
-        schedule(2000);
-      }
+    function stop() {
+      clearInterval(rotate);
+      clearInterval(progress);
+      clearTimeout(state.timer);
     }
-    document.addEventListener('click', clickShorten, true);
 
     state.cancel = function () {
       if (state.cancelled) return;
       state.cancelled = true;
-      clearTimeout(state.timer);
-      document.removeEventListener('click', clickShorten, true);
+      stop();
       if (box) box.hidden = true;
       if (button) { button.hidden = true; button.disabled = true; }
     };
 
-    schedule(duration);
+    state.timer = setTimeout(() => {
+      if (state.cancelled) return;
+      stop();
+      if (barEl) barEl.style.width = '100%';
+      if (box) box.hidden = true;
+      if (button) { button.hidden = false; button.disabled = false; }
+      if (options.onDone) options.onDone();
+    }, duration);
+
     return state;
   }
 
@@ -120,7 +116,7 @@
       button: confirm,
       box: preparing,
       textEl: prepText,
-      barEl: null,
+      barEl: prepBar,
       texts: PREP_TEXTS,
       onDone: () => {
         if (!pending) return;

@@ -140,7 +140,10 @@
   var sheetPrep = null;
 
   var SHEET_PREP_TEXTS = [
-    'Click down and come back'
+    'Preparing your sheet…',
+    'Fixing your sheet…',
+    'Optimizing photo quality…',
+    'Almost ready…'
   ];
 
   function setSheetBusy(busy) {
