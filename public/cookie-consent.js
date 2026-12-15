@@ -1,10 +1,9 @@
 /* Passport Room cookie notice
  *
- * A single "OK" button records the visitor's agreement with our terms and
- * policies. Accepting is the only choice the banner offers, so the previous
- * "Reject all" path (which never worked reliably) is gone.
- *   ok -> Firebase anonymous visitor identity allowed to start; the decision is
- *         remembered so the banner does not appear again.
+ * Accept all / Reject all buttons record the visitor's choice about cookies.
+ *   accepted -> Firebase anonymous visitor identity allowed to start; the decision is
+ *              remembered so the banner does not appear again.
+ *   rejected -> visitor identity and non-essential cookies are not used.
  * The footer "Cookie settings" link reopens the notice, so the text and the
  * current choice stay visible at any time.
  */
@@ -17,6 +16,18 @@
     window.dispatchEvent(new CustomEvent("pr:consent", { detail: v }));
     if (v === "accepted") window.dispatchEvent(new CustomEvent("pr:accepted"));
     else window.dispatchEvent(new CustomEvent("pr:rejected"));
+    // Google Consent Mode v2: tell AdSense whether storage/personalization is allowed.
+    try {
+      if (typeof window.gtag === "function") {
+        var granted = v === "accepted";
+        window.gtag("consent", "update", {
+          "ad_storage": granted ? "granted" : "denied",
+          "ad_user_data": granted ? "granted" : "denied",
+          "ad_personalization": granted ? "granted" : "denied",
+          "analytics_storage": granted ? "granted" : "denied"
+        });
+      }
+    } catch (e) {}
   }
 
   var css = [
@@ -38,6 +49,8 @@
     "background:linear-gradient(150deg,#7c3aed,#a855f7 55%,#c084fc);",
     "box-shadow:inset 0 1px 0 rgba(250,245,255,0.4),0 10px 30px -10px rgba(147,51,234,0.65)}",
     "#prCookie .prCookieAccept:hover{background:linear-gradient(150deg,#8b5cf6,#b06cf8 55%,#c98dfd)}",
+    "#prCookie .prCookieReject{border:1px solid rgba(196,165,255,0.35);color:#f1ecff;background:rgba(46,24,84,0.4)}",
+    "#prCookie .prCookieReject:hover{background:rgba(46,24,84,0.7)}",
     "#prCookie .prCookieNote{margin:12px 0 0;color:#d5cbe9;font-size:12px}",
     "@media (max-width:460px){#prCookie .prCookieActions{flex-direction:column}#prCookie .prCookieBtn{flex:1 1 auto;width:100%}}",
     ".prCookieLink{display:inline-block;margin-top:10px;background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}",
@@ -48,9 +61,9 @@
     if (el) el.remove();
   }
 
-  function decide() {
-    set("accepted");
-    apply("accepted");
+  function decide(v) {
+    set(v);
+    apply(v);
     hide();
   }
 
@@ -66,18 +79,20 @@
     d.innerHTML =
       '<h2 id="prCookieTitle">Cookies and ads</h2>' +
       '<p id="prCookieText">We use essential storage to keep the site working and to remember this choice. ' +
-      "By clicking <strong>OK</strong> you agree with all our " +
+      "By clicking <strong>Accept all</strong> you agree with all our " +
       '<a href="/terms-of-service">Terms of Service</a> and ' +
       '<a href="/privacy-policy">Privacy Policy</a>' +
       ". Firebase may assign a persistent visitor ID to recognise this browser; a random name and visit counts stay on your device. " +
       "Google AdSense may use cookies (including the DoubleClick cookie) to show ads based on your visits. Your photos never leave your device.</p>" +
       '<div class="prCookieActions">' +
-      '<button class="prCookieBtn prCookieAccept" type="button">OK</button>' +
+      '<button class="prCookieBtn prCookieAccept" type="button">Accept all</button>' +
+      '<button class="prCookieBtn prCookieReject" type="button">Reject all</button>' +
       "</div>" +
       (choice
         ? '<p class="prCookieNote">You already agreed to our terms and policies. Clicking OK confirms it again.</p>'
         : "");
-    d.querySelector(".prCookieAccept").onclick = decide;
+    d.querySelector(".prCookieAccept").onclick = function () { decide("accepted"); };
+    d.querySelector(".prCookieReject").onclick = function () { decide("rejected"); };
     document.body.appendChild(d);
     var first = d.querySelector(".prCookieAccept");
     if (first) first.focus();
@@ -99,8 +114,9 @@
       foot.appendChild(l);
     }
 
-    if (!get()) show();
-    else apply("accepted");
+    var stored = get();
+    if (!stored) show();
+    else apply(stored);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
