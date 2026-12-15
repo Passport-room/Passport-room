@@ -6,11 +6,11 @@ No installation or build step is required.
 
 Existing ad scripts and ad popups have been removed. All five placement containers remain in
 index.html, marked data-ad-placement and hidden. No ad units are activated.
-HilltopAds site verification uses the meta tag
+Google AdSense uses the ads.txt file
   de5b7f178218827c07969e65edbe4a845ae3b5d9
-in the head of every page. Google AdSense code and ads.txt have been removed entirely.
+in the head of every page. Google AdSense code and ads.txt are included.
 
-After deployment, request verification in your HilltopAds account. HilltopAds decides
+After deployment, request verification in your Google AdSense account. Google decides
 approval; deployment to your Vercel account cannot be guaranteed by this archive.
 
 Visitor profile update — 19 October 2026
@@ -18,16 +18,16 @@ The existing Firebase project passport-48389 is used; no private key is included
 Accepting cookies starts Firebase Anonymous Authentication. The top-bar profile
 shows the real Firebase UID and a random display name. The Firebase SDK stores
 and renews the browser session; local visitor counts/dates are not sent to a database.
-The site shows no cookie banner: continuing to use it, as the upload-card notice states, starts authentication.
+The banner has one OK button: clicking it agrees to the terms and privacy policy and starts authentication.
 Firebase accounts already created remain in Firebase until the operator deletes them.
 Anonymous accounts can be reviewed in Firebase Console → Authentication → Users.
 Anonymous database writes are currently denied by the project's rules. This update
 therefore does not promise a remotely stored activity log or change database rules.
 The old unauthenticated remote tracker startup has been disabled.
 Do not make the database publicly writable. Reviews retain their existing rules.
-Advertising is now served by HilltopAds. The custom cookie notice is a plain
+Advertising is now served by Google AdSense. The custom cookie notice is a plain
 "agree to our terms" notice, not a certified consent management platform; ad
-delivery terms are governed by HilltopAds.
+delivery terms are governed by Google AdSense.
 
 Admin panel update — 21 October 2026
 Added /admin (read-only; Firebase Email/Password sign-in + /admins/{uid} allowlist).
@@ -45,7 +45,7 @@ Update - 24 October 2026 (tracking fix)
 2. Review names: both review forms no longer ask for a name. The name comes from
    the visitor profile, and profile names are now words only (no numbers).
    Existing stored profiles are upgraded automatically on next visit.
-3. A small static "Free Forever" pill sits at the top of the upload card; the large notice is removed.
+3. The "free forever" notice now appears 1.5 seconds after the cookie box.
 4. Admin panel "Sync public stats" now writes each /stats child separately
    (the rules grant admin writes per child).
 

@@ -365,49 +365,6 @@ h3 {
   font-size: 13px;
   color: var(--muted);
 }
-/* Static "Free Forever" pill at the top of the upload card. Never clickable. */
-.prFreePill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  border: 1px solid oklch(0.68 0.24 305 / 0.55);
-  background: oklch(0.3 0.11 305 / 0.5);
-  color: oklch(0.88 0.11 305);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1.2;
-  pointer-events: none;
-  user-select: none;
-}
-.prFreePillStar {
-  color: oklch(0.8 0.17 305);
-  font-size: 12px;
-  line-height: 1;
-}
-/* Consent notice under the upload card: theme-matched legal links. */
-.dropLegal {
-  margin: 12px auto 16px;
-  max-width: 460px;
-  padding: 0 8px;
-  text-align: center;
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: var(--muted);
-}
-.dropLegal a {
-  color: oklch(0.82 0.13 305);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
-}
-.dropLegal a:hover,
-.dropLegal a:focus-visible {
-  color: var(--fg);
-}
 .btn {
   border: 0;
   border-radius: 12px;
@@ -589,8 +546,7 @@ h3 {
   max-width: 820px;
   animation: resultHeadIn 0.9s cubic-bezier(0.22, 0.9, 0.28, 1) both;
 }
-.resultHead h1,
-.resultHead h2 {
+.resultHead h1 {
   font-size: 26px;
   font-weight: 800;
   background: linear-gradient(
@@ -4535,15 +4491,13 @@ select:focus {
   stroke-linejoin: round;
 }
 
-/* The loading-screen ad stays in a stable, responsive 16:9 frame. */
-.pr-ad.pr-ad-proc {
-  width: min(100%, 640px);
-  aspect-ratio: 16 / 9;
+/* Banner under the AI loading animation. */
+.pr-ad-proc {
   margin-top: 26px;
   margin-bottom: 26px;
 }
 
-/* HilltopAds zone wrapper. Width-capped so a wide desktop banner is cropped
+/* Google AdSense zone wrapper. Width-capped so a wide desktop banner is cropped
    to the column instead of pushing the page sideways on phones. */
 .pr-ad {
   width: 100%;
@@ -5305,6 +5259,7 @@ body.authOpen { overflow: hidden; }
 .prFreeBanner{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,12,24,.55);backdrop-filter:blur(6px);animation:prFade .3s ease}
 .prFreeBanner.hidden{display:none}
 .prFreeCard{max-width:420px;width:100%;text-align:center;padding:32px 26px 26px;border-radius:24px;background:linear-gradient(160deg,#1c1530 0%,#120d22 100%);border:1px solid rgba(217,70,239,.35);box-shadow:0 30px 80px -20px rgba(168,85,247,.55);animation:prPop .4s cubic-bezier(.2,1.3,.4,1)}
+.prFreeBadge{font-size:44px;line-height:1;margin-bottom:12px}
 .prFreeTitle{margin:0 0 10px;font-size:24px;font-weight:800;color:#f8fafc}
 .prFreeText{margin:0 0 22px;font-size:15px;line-height:1.55;color:#cbd5e1}
 .prFreeBtn{min-width:160px}
@@ -5314,7 +5269,7 @@ body.authOpen { overflow: hidden; }
 @keyframes prFade{from{opacity:0}to{opacity:1}}
 @keyframes prPop{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:none}}
 
-/* HilltopAds zones and download confirmation: established studio tokens. */
+/* Google AdSense zones and download confirmation: established studio tokens. */
 :root {
   --download-surface: oklch(0.19 0.045 300);
   --download-overlay: oklch(0.07 0.025 300 / 0.8);
@@ -5345,6 +5300,9 @@ body.is-pro .pr-hta { display:none !important; }
 
 .pr-banner-unavailable { display:none; }
 
+.prFreeBadge svg{color:#e9d5ff}
+.prFreeList{list-style:none;padding:0;margin:14px 0 20px;text-align:left;display:grid;gap:12px;color:#e5e7eb;font-size:14px}
+.prFreeList li{display:flex;gap:10px;align-items:flex-start}.prFreeList svg{flex:none;color:#d946ef;margin-top:1px}
 .prSurveyCard{max-width:480px}.prSurveyStep.hidden,.prSurveyInput.hidden{display:none}
 .prSurveyProg{font-size:12px;color:#c4b5fd;margin-bottom:6px;letter-spacing:.04em;text-transform:uppercase}
 .prSurveyOpts{display:grid;gap:8px;margin:14px 0;text-align:left}
@@ -5443,7 +5401,7 @@ body.is-pro .pr-hta { display:none !important; }
   padding: 16px;
 }
 
-/* HilltopAds VAST zone on the loading screen. */
+/* Google AdSense VAST zone on the loading screen. */
 .pr-vast {
   position: relative;
   width: 100%;
@@ -5505,212 +5463,4 @@ body.is-pro .pr-hta { display:none !important; }
 
 .pr-vast-play[hidden] {
   display: none;
-}
-
-/* ------------------------------------------------------------------
-   Contained ad slots: loading screen, single download box, sheet box
-   and the home banner. Each creative lives in its own sandboxed frame
-   that fills the slot, so the box is never half empty and never covers
-   the upload / download controls.
-   ------------------------------------------------------------------ */
-.pr-ad .pr-ad-stage {
-  position: relative;
-  display: block;
-  max-width: 100%;
-  margin: 0 auto;
-  overflow: hidden;
-  border-radius: 12px;
-  background: #0a0713;
-}
-/* The creative keeps its own pixel size and is scaled from the top-left, so
-   the whole ad (video included) always fits the box without cropping. */
-.pr-ad .pr-ad-frame {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: block;
-  width: 300px;
-  height: 250px;
-  max-width: none !important;
-  max-height: none !important;
-  border: 0;
-  /* Keep the loading-screen iframe visually transparent around its creative. */
-  background: transparent;
-  transform-origin: 0 0;
-}
-/* The loading-screen ad fills its stable responsive frame. */
-.pr-ad.pr-ad-proc > .pr-ad-stage {
-  width: 100%;
-  height: 100%;
-  max-width: 640px;
-}
-/* Download boxes: centered inside the dialog. */
-.pr-ad.pr-ad-modal > .pr-ad-stage {
-  max-width: 100%;
-}
-
-/* In-box banner shown when no creative arrives in ~3 seconds. */
-.pr-ad-fallback {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 14px;
-  box-sizing: border-box;
-  text-align: center;
-  color: #fff;
-  background: radial-gradient(120% 130% at 18% 8%, #3b1e6b 0%, #1b1330 48%, #0d1b33 100%);
-}
-.pr-ad-fallback-title {
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-.pr-ad-fallback-sub {
-  max-width: 34ch;
-  font-size: 12px;
-  line-height: 1.45;
-  color: #d8cffb;
-}
-.pr-ad-fallback-cta {
-  margin-top: 4px;
-  padding: 5px 12px;
-  border: 1px solid rgba(216, 207, 251, 0.45);
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #fff;
-}
-
-/* 5 second "preparing" state inside both download boxes. */
-.pr-download-preparing {
-  margin-top: 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-.pr-download-preparing[hidden] {
-  display: none !important;
-}
-.pr-prep-spinner {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 3px solid oklch(1 0 0 / 0.16);
-  border-top-color: var(--download-icon-fg);
-  animation: prPrepSpin 0.9s linear infinite;
-}
-@keyframes prPrepSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.pr-prep-text {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
-  text-align: center;
-  color: var(--fg);
-}
-.pr-prep-bar {
-  width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: oklch(1 0 0 / 0.14);
-}
-.pr-prep-bar > span {
-  display: block;
-  width: 0%;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--download-icon-fg), #a855f7);
-  transition: width 0.1s linear;
-}
-.pr-download-confirm[hidden] {
-  display: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pr-prep-spinner {
-    animation-duration: 2.6s;
-  }
-}
-
-/* ================= Smoothness pass (2026-12-09) =================
-   Small, safe changes only: friendlier taps, a soft fade when a view
-   changes, cheaper paint on phones and less work below the fold. */
-
-/* Taps run the click at once instead of waiting for a double-tap. */
-.btn,
-.drop,
-.pr-ad,
-.ddItem,
-[role='button'] {
-  touch-action: manipulation;
-}
-
-/* Smooth entrance for the upload, loading and result views. Opacity only:
-   it never moves the layout and never breaks fixed children. */
-.view:not(.hidden) {
-  animation: prViewIn 0.26s ease-out both;
-}
-@keyframes prViewIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Long lists below the fold are laid out only when they come near the
-   viewport. The page scrolls lighter and the first paint is faster. */
-.articleCard,
-.faqItem {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 260px;
-}
-
-/* Blur behind a sticky bar costs a full-screen blur on every scroll frame.
-   Phones get a solid bar instead: same look, no lag. */
-@media (max-width: 720px), (hover: none) {
-  .topbar {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: oklch(0.14 0.045 300 / 0.94);
-  }
-  .crystalGlow {
-    filter: blur(64px);
-    opacity: 0.8;
-  }
-}
-
-/* People who ask their device for less motion get a still page. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-  .view:not(.hidden) {
-    animation: none !important;
-  }
-}
-
-/* The scaled ad frame keeps its own layer, so scrolling and resizing do not
-   re-rasterise the creative on every frame. */
-.pr-ad .pr-ad-frame {
-  will-change: transform;
-  backface-visibility: hidden;
 }

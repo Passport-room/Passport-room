@@ -1,13 +1,9 @@
 {
   "name": "Passport Room — Passport Photo Maker",
   "short_name": "Passport Room",
-  "id": "/",
-  "start_url": "/",
-  "scope": "/",
-  "lang": "en",
-  "description": "Free in-browser passport and visa photo maker. No upload, no watermark, no sign-up.",
+  "start_url": ".",
   "display": "standalone",
   "background_color": "#150a2c",
   "theme_color": "#7a58ff",
-  "icons": [{ "src": "/logo.png", "sizes": "any", "type": "image/png" }]
+  "icons": [{ "src": "logo.png", "sizes": "512x512", "type": "image/png" }]
 }
