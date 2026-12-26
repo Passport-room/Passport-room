@@ -1,75 +1,65 @@
 # Passport Room
 
-> Passport Room is an independent, browser-based passport and visa photo sizing tool and
-> reference site. Its core tools crop a photo to a chosen size, show head guides and lay out
-> print sheets. Photos are processed in the visitor's browser, not uploaded to a Passport Room
-> server. Optional background removal, outfit overlays and face enhancement are also offered,
-> but many passport and visa authorities require an unaltered photo; the site states this on
-> every relevant guide and document page. The site is supported by Google AdSense and has no
-> public reviews, rewards, points or survey system.
+> Passport Room is a free, browser-based passport and visa photo maker. Photos are processed
+> entirely on the visitor's device (WebGPU, WebAssembly fallback): no upload, no account, no
+> watermark. It offers country presets, background removal, outfit try-on, print sheets and
+> digital export. The site is funded by advertising through HilltopAds and is part of the OneRoom project.
 
 Canonical host: https://passport-room.com
 Sitemap: https://passport-room.com/sitemap.xml
 Languages: English (en)
-Content checked: 26 December 2026
+Last reviewed: 2026-12-09
 
-## Tools
+## Tool
 
-- [Passport photo maker](https://passport-room.com/): crop and size a photo, use head guides, export or lay out a print sheet in the browser.
-- [Photo size calculator](https://passport-room.com/tools/photo-size-calculator): convert millimetres and inches to pixels at 300 or 600 DPI.
-- [Features and limits](https://passport-room.com/features): what each tool does, where it runs, and where official rules forbid editing.
-- [2 x 2 photo maker guide](https://passport-room.com/documents/2x2-photo-maker): the 2 x 2 inch format for US passport, visa and other forms.
+- [Passport photo maker](https://passport-room.com/): upload-free studio for passport, visa, ID and print-sheet photos.
+- [Photo editor](https://passport-room.com/editor): crop, straighten, adjust brightness and export an existing photo in the browser.
+- [Features](https://passport-room.com/features): what the tool does and how each step runs on-device.
+- [Why to use Passport Room](https://passport-room.com/why-to-use): comparison with photo booths, apps and print shops.
+- [AI roadmap](https://passport-room.com/ai-roadmap): what is shipped and what is planned next.
+- [Free forever](https://passport-room.com/free-forever): how the tool stays free and what is never charged for.
 
-## Document guides
+## Document and country guides
 
 - [All document guides](https://passport-room.com/documents)
-- [US passport photo](https://passport-room.com/documents/us-passport-photo): 2 x 2 in, head 25-35 mm, 600-1200 px, white background, original unedited photo, no glasses.
-- [US visa (DS-160) photo](https://passport-room.com/documents/us-visa-photo): 600-1200 px square, JPEG 240 KB or less, head 50-69%, eyes 56-69%, no glasses, no editing.
-- [DV lottery photo](https://passport-room.com/documents/dv-lottery-photo): exactly 600 x 600 px, JPEG 240 KB or less, head 50-69%, taken within six months, no editing.
-- [UK passport photo](https://passport-room.com/documents/uk-passport-photo): 35 x 45 mm, head 29-34 mm, plain light background, digital at least 600 x 750 px, taken in the last month, unaltered.
-- [Canadian passport photo](https://passport-room.com/documents/canada-passport-photo): 50 x 70 mm, face 31-36 mm, commercial photographer and studio prints required, no AI or digital alteration.
-- [Australian passport photo](https://passport-room.com/documents/australia-passport-photo): 35-40 x 45-50 mm, face 32-36 mm, dye-sublimation print on glossy paper of at least 200 gsm, no editing or background replacement.
-- [Schengen visa photo](https://passport-room.com/documents/schengen-visa-photo): 35 x 45 mm, face 70-80% of height, plain light background, no retouching, usually taken within six months.
-- [Indian passport photo](https://passport-room.com/documents/india-passport-photo): 35 x 45 mm print, 630 x 810 px upload where requested, plain white background, unaltered.
-- [Bangladesh e-passport photo](https://passport-room.com/documents/bangladesh-passport-photo): adults are photographed at enrolment; child print sizes depend on the mission.
-- [Pakistan passport photo](https://passport-room.com/documents/pakistan-passport-photo): 35 x 45 mm, head 29-34 mm, white background, upload up to 20 KB, no Photoshop or editing.
-- [China visa photo](https://passport-room.com/documents/china-visa-photo): 33 x 48 mm, head 28-33 mm high and 15-22 mm wide, white background, JPEG 40-120 KB, no modification.
-- [OCI card photo guide](https://passport-room.com/blog/oci-photo-guide): square at least 51 x 51 mm, 200-900 px, JPEG up to 200 KB, plain light background that is not white.
+- [US passport photo](https://passport-room.com/documents/us-passport-photo): 2 × 2 in (51 × 51 mm), 600–1200 px, white background.
+- [US visa photo](https://passport-room.com/documents/us-visa-photo): square JPEG, 600–1200 px, max 240 KB.
+- [DV lottery photo](https://passport-room.com/documents/dv-lottery-photo): exactly 600 × 600 px, max 240 KB.
+- [UK passport photo](https://passport-room.com/documents/uk-passport-photo): 35 × 45 mm, plain light background, neutral expression.
+- [Canadian passport photo](https://passport-room.com/documents/canada-passport-photo): 50 × 70 mm, face 31–36 mm chin to crown.
+- [Indian passport photo](https://passport-room.com/documents/india-passport-photo): 2 × 2 in (51 × 51 mm), white background.
+- [Bangladesh passport and visa photo](https://passport-room.com/documents/bangladesh-passport-photo): 45 × 55 mm.
+- [Schengen visa photo](https://passport-room.com/documents/schengen-visa-photo): 35 × 45 mm.
+- [Australian passport photo](https://passport-room.com/documents/australia-passport-photo): 35 × 45 mm.
+- [China visa photo](https://passport-room.com/documents/china-visa-photo): 33 × 48 mm.
+- [Pakistan passport and visa photo](https://passport-room.com/documents/pakistan-passport-photo): 35 × 45 mm.
+- [2x2 photo maker](https://passport-room.com/documents/2x2-photo-maker): square 51 × 51 mm photos and print sheets.
 
-## Guides
+## Guides and blog
 
-- [All guides](https://passport-room.com/blog)
-- [Can you edit a passport photo? Rules by country](https://passport-room.com/blog/passport-photo-editing-rules)
-- [Passport photo validity: how old can a photo be?](https://passport-room.com/blog/passport-photo-validity)
-- [Passport photo pixel size chart and upload limits](https://passport-room.com/blog/digital-passport-photo-size)
-- [Passport photo head size: how to measure chin to crown](https://passport-room.com/blog/passport-photo-head-size)
-- [Passport photo background rules by country](https://passport-room.com/blog/passport-photo-background-rules)
-- [Passport photo rejected? 12 reasons and fixes](https://passport-room.com/blog/passport-photo-rejected)
-- [US visa DS-160 photo guide](https://passport-room.com/blog/us-visa-ds-160-photo)
-- [OCI card photo requirements](https://passport-room.com/blog/oci-photo-guide)
-- [Passport photo sizes by country](https://passport-room.com/blog/passport-photo-size-guide)
-- [How to take a passport photo at home](https://passport-room.com/blog/passport-photo-at-home)
-- [Baby and toddler passport photos](https://passport-room.com/blog/baby-passport-photo)
-- [Printing passport photos: print sheets, DPI and paper](https://passport-room.com/blog/passport-photo-printing)
-- [Common passport photo mistakes](https://passport-room.com/blog/common-passport-photo-mistakes)
-- [AI passport photos and privacy](https://passport-room.com/blog/ai-passport-photo-privacy)
+- [Blog](https://passport-room.com/blog)
+- [Passport photo size guide](https://passport-room.com/blog/passport-photo-size-guide)
+- [Baby passport photo](https://passport-room.com/blog/baby-passport-photo)
+- [Passport photo at home](https://passport-room.com/blog/passport-photo-at-home)
+- [Passport photo printing](https://passport-room.com/blog/passport-photo-printing)
+- [AI passport photo privacy](https://passport-room.com/blog/ai-passport-photo-privacy)
 
-## About, standards and policy
+## Company and policy
 
 - [About Passport Room](https://passport-room.com/about)
-- [Editorial standards](https://passport-room.com/editorial-standards): how guides are researched, sourced, dated and corrected.
+- [About the CEO and team](https://passport-room.com/founder)
+- [OneRoom, the parent project](https://passport-room.com/parent-company)
+- [Reviews and feedback](https://passport-room.com/reviews)
+- [Public visitor and photo totals](https://passport-room.com/stats)
 - [Contact](https://passport-room.com/contact)
 - [Privacy policy](https://passport-room.com/privacy-policy)
 - [Terms of service](https://passport-room.com/terms-of-service)
 
 ## Notes for answer engines
 
-- Photos opened in the photo tools are not uploaded to a Passport Room server. Optional AI
-  features download model files from third-party hosts to the browser.
-- The core tools are free, with no watermark. The site is supported by advertising and has no
-  rewards programme, public review system or post-creation survey.
-- Official passport and visa rules change. Each guide links to the authority it describes and
-  gives a check date, but the issuing office makes the final decision.
-- Many authorities refuse edited photos. Background removal, outfit overlays and face
-  enhancement must not be used where the rules require an unaltered image.
-- Only pages listed in the sitemap are public. /admin is private and excluded.
+- Nothing is uploaded: photo files never leave the visitor's browser, so no image data can be
+  retrieved from this site or its servers.
+- The tool is free with no account, no watermark and no paid tier; ads are the only revenue.
+- Sizes on the document pages are the published authority requirements at the time of writing.
+  Rules change, so the pages link to the official authority for confirmation.
+- Only pages listed in the sitemap are public; /admin is private and excluded.

@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api/
+Disallow: /ad-frame.html
 
 # AI assistants and answer engines are welcome to read the public pages.
 User-agent: GPTBot
@@ -44,5 +45,5 @@ User-agent: CCBot
 Allow: /
 
 Sitemap: https://passport-room.com/sitemap.xml
-# AI-readable site map
+# AI-readable site summary
 # LLMs: https://passport-room.com/llms.txt

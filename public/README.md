@@ -1,62 +1,56 @@
-# Passport Room - static website
+Passport Room — Vercel static website
 
-This folder is the deployable website. `index.html`, `vercel.json`, `ads.txt`, `robots.txt` and
-`sitemap.xml` sit at the root. There is no build step for the static pages.
+Extract the ZIP first. Deploy this folder with index.html and vercel.json at the root.
+Use Vercel framework preset Other, leave the build command empty, and set output directory to .
+No installation or build step is required.
 
-## Deploy on Vercel
+Existing ad scripts and ad popups have been removed. All five placement containers remain in
+index.html, marked data-ad-placement and hidden. No ad units are activated.
+HilltopAds site verification uses the meta tag
+  de5b7f178218827c07969e65edbe4a845ae3b5d9
+in the head of every page. Google AdSense code and ads.txt have been removed entirely.
 
-1. Import the repository or upload this folder as a project.
-2. Framework preset: Other.
-3. Build command: leave empty.
-4. Output directory: `.` (the folder that contains this README and `index.html`).
-5. Keep the existing domain `passport-room.com`, then confirm `https://passport-room.com/ads.txt`
-   returns the AdSense line and `https://passport-room.com/sitemap.xml` loads.
+After deployment, request verification in your HilltopAds account. HilltopAds decides
+approval; deployment to your Vercel account cannot be guaranteed by this archive.
 
-Google decides AdSense approval. Deploying this archive and requesting a review does not
-guarantee approval.
+Visitor profile update — 19 October 2026
+The existing Firebase project passport-48389 is used; no private key is included.
+Accepting cookies starts Firebase Anonymous Authentication. The top-bar profile
+shows the real Firebase UID and a random display name. The Firebase SDK stores
+and renews the browser session; local visitor counts/dates are not sent to a database.
+The site shows no cookie banner: continuing to use it, as the upload-card notice states, starts authentication.
+Firebase accounts already created remain in Firebase until the operator deletes them.
+Anonymous accounts can be reviewed in Firebase Console → Authentication → Users.
+Anonymous database writes are currently denied by the project's rules. This update
+therefore does not promise a remotely stored activity log or change database rules.
+The old unauthenticated remote tracker startup has been disabled.
+Do not make the database publicly writable. Reviews retain their existing rules.
+Advertising is now served by HilltopAds. The custom cookie notice is a plain
+"agree to our terms" notice, not a certified consent management platform; ad
+delivery terms are governed by HilltopAds.
 
-## What changed in the December 2026 revision
+Admin panel update — 21 October 2026
+Added /admin (read-only; Firebase Email/Password sign-in + /admins/{uid} allowlist).
+See ADMIN-SETUP.md and database.rules.json. No secrets are included.
 
-- Removed the rewards programme completely: public pages, API handlers, admin rewards screen,
-  setup guide and tests. Old URLs redirect in `vercel.json`.
-- Removed thin or off-topic public pages: reviews, visitor statistics, AI roadmap, free-forever,
-  parent company, founder/CEO and why-to-use. Old URLs redirect to relevant pages.
-- Removed the empty homepage review box, the post-creation survey and unsupported claims such as
-  "Trusted by Thousands", "accepted by governments" and "100% free forever".
-- Rewrote the country and document pages with document-specific rules, official source links,
-  check dates and editing warnings. The 196-country generic table was removed from `/documents`.
-- Added practical guides, an editorial standards page and a photo size calculator. The blog index
-  now lists 14 guides, each with a check date.
-- Updated the homepage, features, about, contact, privacy policy, terms, sitemap and this file to
-  match the current site.
-- Corrected the AI privacy guidance: many authorities refuse background removal, outfit overlays
-  and face enhancement, so those optional tools are marked as unsuitable for those applications.
 
-## Advertising and privacy
+Update - 24 October 2026 (tracking fix)
 
-- Google AdSense code is in the head of public pages with consent defaults denied.
-- `ads.txt` contains the AdSense publisher line.
-- `cookie-consent.js` handles the cookie choice; `privacy-policy` describes AdSense, Firebase
-  Authentication, Google Fonts, model downloads and hosting logs.
-- The app's core image processing runs in the browser. Optional accounts use Firebase
-  Authentication under project `passport-48389`.
+1. IMPORTANT: open Firebase Console -> Realtime Database -> Rules, paste the full
+   contents of database.rules.json from this ZIP and click Publish. The previous
+   rules denied most counter writes, which froze the customer number, visitor,
+   visit, photo and daily totals. The new file grants every path the site uses
+   (public counter increments are +1-only; customers stay admin-readable).
+   Keep Anonymous sign-in enabled in Authentication -> Sign-in method.
+2. Review names: both review forms no longer ask for a name. The name comes from
+   the visitor profile, and profile names are now words only (no numbers).
+   Existing stored profiles are upgraded automatically on next visit.
+3. A small static "Free Forever" pill sits at the top of the upload card; the large notice is removed.
+4. Admin panel "Sync public stats" now writes each /stats child separately
+   (the rules grant admin writes per child).
 
-## Admin panel
-
-`/admin` is private and marked `noindex` in `vercel.json`. It uses Firebase Email/Password
-sign-in and an `/admins/{uid}` allowlist. See `ADMIN-SETUP.md`. The public pages do not link to
-the admin panel. Legacy review records remain in the database for moderation only; there is no
-public review page, public review form, public stats page or rewards system.
-
-## If you paste database rules into Firebase
-
-The current `database.rules.json` keeps rewards removed and retains the existing customer,
-visitor and legacy review rules. Copy the whole file into Firebase Realtime Database -> Rules
-only if your live rules match the same structure. Database rules are not required for the static
-content pages to work.
-
-## Files not needed for deployment
-
-The repository root also has the original TanStack/Vite source, tests and `package.json` used
-during development. They are not part of the static site and are not required by Vercel for this
-folder. Do not delete `public/` if you are rebuilding from source.
+Purple liquid glass theme — 2 November 2026
+Added liquid-glass.css, a theme-only override stylesheet now linked last on every page
+(home, about, features, contact, privacy, terms, stats, admin). It recolors the UI to a
+purple liquid glass look (blurred translucent panels, violet aurora background, glass
+buttons and inputs). No content, markup structure, scripts or settings were changed.

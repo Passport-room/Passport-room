@@ -1,23 +1,29 @@
-# Passport Room
+# Welcome to your Lovable project
 
-Passport Room is a static, browser-based passport and visa photo sizing website with
-source-linked guides.
+This project was built with [Lovable](https://lovable.dev).
 
-The deployable website is in `public/`. Deploy that folder on Vercel with the framework preset
-"Other", an empty build command and output directory `.`. See `public/README.md` for details.
+## Build with Lovable
+
+Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+
+- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
+- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
-The repository also retains a TanStack Start/Vite scaffold under `src/`.
+Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
-npm install
+git clone <this-repository-url>
+cd <repository-name>
+npm i
 npm run dev
 ```
 
-## Content and privacy
+## Built with
 
-Most of the public site is plain HTML in `public/`. The December 2026 revision removed the
-rewards programme, public reviews, visitor stats and thin marketing pages, and rewrote the
-document and blog content around official rules. Google decides AdSense approval; this
-repository does not guarantee it.
+- TanStack Start
+- TypeScript
+- React
+- Tailwind CSS
