@@ -4542,17 +4542,24 @@ select:focus {
   margin: 26px auto 0;
 }
 
-/* Adsterra 320x50 banner on the result (photo review) page: desktop only. */
-.pr-ad.pr-ad-result {
-  display: none;
+/* Adsterra 320x50 banners on the result (photo review) page: one above the
+   download buttons and one below them, on every screen size. */
+.pr-ad.pr-ad-result-top,
+.pr-ad.pr-ad-result-bottom {
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
 }
-@media (min-width: 768px) {
-  .pr-ad.pr-ad-result {
-    display: block;
-    width: 100%;
-    max-width: 360px;
-    margin: 20px auto 0;
-  }
+.pr-ad.pr-ad-result-bottom {
+  margin-top: 6px;
+}
+
+/* Adsterra 320x50 banner inside the upload box, below Choose photo. */
+.pr-ad.pr-ad-drop {
+  width: 100%;
+  max-width: 360px;
+  margin: 6px auto 0;
+  cursor: default;
 }
 
 /* Adsterra banner frame: fixed 320x50 creative, centered in every slot. */
@@ -4620,6 +4627,12 @@ select:focus {
 .pr-ad-modal {
   margin-top: 18px;
   margin-bottom: 18px;
+}
+
+/* Second banner in each download dialog: right below the download button. */
+.pr-ad-modal-under {
+  margin-top: 16px;
+  margin-bottom: 8px;
 }
 
 /* ------------------------------------------------------------------

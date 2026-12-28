@@ -6,8 +6,11 @@ No installation or build step is required.
 
 Advertising is served by Adsterra. All banner slots use one 320x50 iframe banner snippet
 (key 6c8160f0e3e2be5ae6abe47272f687da) inside ad-frame.html. Slots: the home hero banner,
-the bottom of the loading screen, the bottom of the result (photo review) page on desktop,
-and both download dialogs. Every download button opens the Adsterra smartlink in a new tab.
+inside the upload box below "Choose photo", the bottom of the loading screen, the result
+(photo review) page above and below the download buttons, and two banners in each download
+dialog (one directly below the dialog download button, one at the bottom).
+Only the final download buttons inside the download dialogs open the smartlink
+(https://araplhn.org/4/328d7b1d6d6970ce725e6417475b9a88) in a new tab.
 Old ad-network settings, video ads, waiting screens and verification meta tags were removed.
 
 Visitor profile update — 19 October 2026

@@ -5,11 +5,15 @@
    atOptions object and the creatives cannot clash.
 
    Zones:
-     hero     - banner above the photo upload box
-     proc     - banner at the bottom of the loading screen
-     preview  - desktop banner at the bottom of the result (photo review) page
-     photodl  - banner inside the single-photo download dialog
-     sheetdl  - banner inside the print-sheet download dialog
+     hero         - banner above the photo upload box
+     drop         - banner inside the upload box, below "Choose photo"
+     proc         - banner at the bottom of the loading screen
+     resultTop    - banner above the result download buttons
+     resultBottom - banner below the result "Processed in" line
+     photodl      - banner at the bottom of the single-photo download dialog
+     photodl2     - second banner directly below the dialog download button
+     sheetdl      - banner at the bottom of the print-sheet download dialog
+     sheetdl2     - second banner directly below the dialog download button
 
    Download dialog zones mount when their dialog opens and tear down when it
    closes. There are no video ads and no pop-under scripts.
@@ -17,7 +21,10 @@
 (function () {
   'use strict';
 
-  var ZONES = ['hero', 'proc', 'preview', 'photodl', 'sheetdl'];
+  var ZONES = [
+    'hero', 'drop', 'proc', 'resultTop', 'resultBottom',
+    'photodl', 'photodl2', 'sheetdl', 'sheetdl2'
+  ];
   var states = {};
 
   function mount(name) {
@@ -65,21 +72,26 @@
   };
 
   mount('hero');
+  mount('drop');
   mount('proc');
-  mount('preview');
+  mount('resultTop');
+  mount('resultBottom');
 
   /* Safety net for download dialogs opened some other way. */
-  function watchModal(id, zone) {
+  function watchModal(id, zones) {
     var modal = document.getElementById(id);
     if (!modal) return;
     var sync = function () {
-      if (modal.classList.contains('hidden')) destroy(zone);
-      else mount(zone);
+      var hidden = modal.classList.contains('hidden');
+      zones.forEach(function (zone) {
+        if (hidden) destroy(zone);
+        else mount(zone);
+      });
     };
     if (window.MutationObserver) {
       new MutationObserver(sync).observe(modal, { attributes: true, attributeFilter: ['class'] });
     }
   }
-  watchModal('downloadModal', 'photodl');
-  watchModal('sheetDownloadModal', 'sheetdl');
+  watchModal('downloadModal', ['photodl', 'photodl2']);
+  watchModal('sheetDownloadModal', ['sheetdl', 'sheetdl2']);
 })();

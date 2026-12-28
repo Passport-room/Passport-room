@@ -134,11 +134,15 @@
   }
 
   function mountSheetAd() {
-    if (window.__prAds && window.__prAds.mount) window.__prAds.mount('sheetdl');
+    if (!window.__prAds || !window.__prAds.mount) return;
+    window.__prAds.mount('sheetdl');
+    window.__prAds.mount('sheetdl2');
   }
 
   function unmountSheetAd() {
-    if (window.__prAds && window.__prAds.destroy) window.__prAds.destroy('sheetdl');
+    if (!window.__prAds || !window.__prAds.destroy) return;
+    window.__prAds.destroy('sheetdl');
+    window.__prAds.destroy('sheetdl2');
   }
 
   function openSheet() {

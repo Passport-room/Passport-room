@@ -1,5 +1,5 @@
-/* The photo Blob stays on-device. Every download button opens the ad
-   smartlink in a new tab, then the file saves normally with no waiting. */
+/* The photo Blob stays on-device. Only the final download button inside the
+   download dialog opens the ad smartlink in a new tab. The file saves at once. */
 (function () {
   const modal = document.getElementById('downloadModal');
   const confirm = document.getElementById('prDownloadConfirm');
@@ -9,7 +9,7 @@
 
   /* Adsterra smartlink. Opens in a new tab so this page keeps running and the
      file still saves. */
-  const SMARTLINK = 'https://bauval.org/22/6c8160f0e3e2be5ae6abe47272f687da';
+  const SMARTLINK = 'https://araplhn.org/4/328d7b1d6d6970ce725e6417475b9a88';
 
   function openSmartlink() {
     try {
@@ -18,12 +18,13 @@
   }
   window.__prOpenSmartlink = openSmartlink;
 
-  /* Every download button opens the smartlink: Download single, Download
-     Print Sheet, and the confirm buttons in both download dialogs. */
+  /* Only the final download buttons inside the download dialogs open the
+     smartlink: Download Your Picture and Download Print Sheet. The buttons
+     on the result page and the editor only open their download box. */
   document.addEventListener('click', function (event) {
     const target = event.target;
     if (!target || !target.closest) return;
-    const button = target.closest('#dlSingle, #dlSheet, #confirmDownloadSheet, #prDownloadConfirm, #sheetDownloadConfirm');
+    const button = target.closest('#prDownloadConfirm, #sheetDownloadConfirm');
     if (button && !button.disabled) openSmartlink();
   }, true);
 
@@ -44,11 +45,15 @@
   let background = [];
 
   function mountAd() {
-    if (window.__prAds && window.__prAds.mount) window.__prAds.mount('photodl');
+    if (!window.__prAds || !window.__prAds.mount) return;
+    window.__prAds.mount('photodl');
+    window.__prAds.mount('photodl2');
   }
 
   function unmountAd() {
-    if (window.__prAds && window.__prAds.destroy) window.__prAds.destroy('photodl');
+    if (!window.__prAds || !window.__prAds.destroy) return;
+    window.__prAds.destroy('photodl');
+    window.__prAds.destroy('photodl2');
   }
 
   function close() {
